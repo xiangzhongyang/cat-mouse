@@ -286,6 +286,35 @@ function haversine(a, b, c, d) {
 }
 function roleName(r) { return { cat: '猫', mouse: '鼠', pending: '待定' }[r] || '待定'; }
 function roleChip(r) { return `<span class="chip ${r}">${roleName(r)}</span>`; }
+/* 结算页统一的行：序号 / 头像 / 名字+身份+“我” / 分数或奖金，名字与明细分两行，不再错位 */
+function rankRow(o) {
+  const sub = o.sub ? `<div class="rk-sub">${o.sub}</div>` : '';
+  return `<div class="rank rk${o.me ? ' mine' : ''}"><div class="i">${o.i}</div>`
+    + `<div class="av">${o.av}</div>`
+    + `<div class="n"><div class="rk-top"><span class="rk-name">${esc(o.name || '')}</span>${o.me ? '<span class="me-tag">我</span>' : ''}${o.chip || ''}</div>${sub}</div>`
+    + `<div class="v${o.big ? ' rk-big' : ''}">${o.value || ''}</div></div>`;
+}
+/* 观战/未定角色不再显示“待定”，统一显示“观战”，头像给一个观战眼 */
+function rankChipOf(p) {
+  if (!p) return '';
+  const r = p.r || p.role || '';
+  if (p.spect || r === 'pending' || r === 'spectator') return '<span class="chip spec">观战</span>';
+  return roleChip(r);
+}
+function rankAvOf(p) {
+  const role = (p && (p.r || p.role)) || '';
+  const rc = p ? (p.rc || '') : '';
+  if (p && (p.spect || role === 'pending' || role === 'spectator') && !(rc && rc !== 'cat' && rc !== 'mouse')) {
+    return '<span class="av-eye">👁</span>';
+  }
+  return roleAvatar(role, rc);
+}
+function rankRoleText(p) {
+  const role = (p && (p.r || p.role)) || '';
+  if (p && (p.spect || role === 'pending' || role === 'spectator')) return '观战中';
+  return ROLE_NAMES[p && (p.rc || '')] || '';
+}
+function isMine(p) { return !!(p && p.id && p.id === meId()); }
 function roleAvatar(r, rc) {
   const code = rc && rc !== 'cat' && rc !== 'mouse' ? rc : '';
   const fallback = r === 'cat' ? '/assets/avatar-cat.webp' : '/assets/avatar-mouse.webp';
@@ -334,7 +363,7 @@ const ROLE_GUIDE_DESC = {
   engineer: '同块黄油偷速翻倍；搬空一块获得无敌盾，只有 1 条命、不刷额外生命；工程鼠不会触发鼠夹。',
   southern: '累计移动 1.5 公里获得拳击：100 米内猫禁攻 30 秒，猫被打中时抓捕按钮变成“被打中了，不能攻击”。',
   toy: '在地图指定位置放一只存在 240 秒（4 分钟）的假老鼠，最远离自己 400 米；放完立刻进入 60 秒冷却，技能按钮显示剩余冷却秒数；假老鼠使用放出者当前角色头像，只有鼠方能看到“假”字角标，猫方看到的是正常鼠；猫或分身抓到后会识破并让它消失。',
-  king: '唯一角色，3 条命；60 米内除工程鼠外每只鼠获得一次致命伤害豁免：普通抓捕、激光扣命、第 3 次分身命中都能挡下，触发后失去这次庇护。鼠王掉命不复活、不无敌，直接扣下一条命；只剩 1 条命时，庇护圈内除工程鼠外、有第二条命的鼠会自愿献命挡下这次抓捕。鼠王阵亡后，所有鼠失去额外生命，并且全鼠偷油速度 -30%、持续 5 分钟。'
+  king: '唯一角色，3 条命；60 米内除工程鼠外每只鼠获得一次致命伤害豁免：普通抓捕、激光扣命、第 3 次分身命中都能挡下，触发后失去这次庇护。鼠王掉命不复活、不无敌，直接扣下一条命；只剩 1 条命时，庇护圈内有第二条命的鼠（通常只有工程鼠）会自愿献命挡下这次抓捕。鼠王阵亡后，所有鼠失去额外生命，并且全鼠偷油速度 -30%、持续 5 分钟。'
 };
 function roleCodeOf(p) {
   if (!p) return 'white';
@@ -585,22 +614,12 @@ function confirmCandidate(lat, lng, acc, t) {
   return false;
 }
 function updateAccCircle() {
-  if (!S.map || !S.lastPos) return;
-  const acc = S.lastPos.acc || 0;
-  if (acc <= 20) {
-    if (S.accCircle) { try { S.map.removeLayer(S.accCircle); } catch (e) {} S.accCircle = null; }
-    return;
+  // 不再画“定位精度蓝圈”：手机进游戏时 GPS 还在收敛，圈会忽大忽小，玩家以为是游戏元素。
+  // 精度信息仍然显示在底部状态条（±Xm）里。
+  if (S.accCircle) {
+    try { S.map && S.map.removeLayer(S.accCircle); } catch (e) {}
+    S.accCircle = null;
   }
-  const ll = mapLL(S.lastPos.lat, S.lastPos.lng);
-  try {
-    if (!S.accCircle) {
-      S.accCircle = L.circle(ll, { radius: acc, color: '#38b6ff', weight: 1.5, opacity: 0.7,
-        fillColor: '#38b6ff', fillOpacity: 0.08, interactive: false }).addTo(S.map);
-    } else {
-      S.accCircle.setLatLng(ll);
-      S.accCircle.setRadius(acc);
-    }
-  } catch (e) {}
 }
 function onGeo(pos) {
   const c = pos.coords;
@@ -789,6 +808,9 @@ function maybeSendPos(force) {
       toast(`🎁 捡到 ${names}`, 'good');
       vibrate(80);
     }
+    if (r && r.holdClamped) {
+      warnHoldLeave(r && r.holdWarn);
+    }
   }).catch(() => {});
 }
 
@@ -814,7 +836,11 @@ async function enterRoom(code, id, host) {
   S.roleTab = null; S.roleSig = ''; S.lastRole = '';
   S.spectDismissed = false;
   S.fxSig = '';
-  S.actionSig = '';
+  // 换房间时必须连底部按钮区的 DOM 一起清掉：只把签名置空的话，下一帧若算出空面板（鼠王/胆小鼠等被动角色）
+  // 就会和空签名相等而跳过写入，把上一局（尤其是总测试局）留下的「抓捕 / 假分身」猫操作台留在屏幕上。
+  S.actionSig = '__boot__';
+  const actionRowReset = $('#action-row');
+  if (actionRowReset) actionRowReset.innerHTML = '';
   S.fineSig = '';
   S.timerSig = '';
   store.set(S.me);
@@ -1166,7 +1192,8 @@ function renderRolePicker() {
   const myRole = (S.meInfo && S.meInfo.role === 'cat') ? 'cat' : (S.meInfo && S.meInfo.role === 'mouse' ? 'mouse' : '');
   // 房主分配猫/鼠之前，所有人只能看不能选；分配后各自只进自己的猫房/鼠房。
   const canPick = !!(r.rolesAssigned || r.testMode);
-  const lockFaction = canPick && r.rolesAssigned ? (myRole || 'mouse') : '';
+  // 待定的玩家（房主还没给阵营）不锁阵营，否则会被强制按“鼠队”锁住、连猫房都点不进去。
+  const lockFaction = canPick && r.rolesAssigned ? myRole : '';
   const tab = lockFaction || S.roleTab || myRole || 'cat';
   if (lockFaction) S.roleTab = lockFaction;
   $$('#role-tabs .segbtn').forEach((b) => {
@@ -1181,7 +1208,9 @@ function renderRolePicker() {
   const meRc = (S.meInfo && S.meInfo.rc) || '';
   const byCode = {};
   server.forEach((x) => { byCode[x.code] = x; });
-  const sig = [r.code, r.phase, tab, meRc, r.catsCount, r.miceCount, lockFaction, canPick ? 1 : 0,
+  // 猫数量 > 5 时服务端允许同种猫多只，前端不能把卡片置灰
+  const catDup = !!(S.roles && S.roles.catDup);
+  const sig = [r.code, r.phase, tab, meRc, r.catsCount, r.miceCount, lockFaction, canPick ? 1 : 0, catDup ? 1 : 0,
     cat.map((x) => x.code + ':' + x.used).join(','), mouse.map((x) => x.code + ':' + x.used).join(',')].join('|');
   if (sig === S.roleSig) return;
   S.roleSig = sig;
@@ -1218,8 +1247,11 @@ function renderRolePicker() {
   if (tag) tag.textContent = meRc ? `已选 · ${ROLE_NAMES[meRc] || ''}` : '未选择';
   const qh = $('#role-quota-hint');
   if (qh) {
-    const catUsed = (cat.filter((x) => x.used > 0).length) || 0;
-    qh.textContent = `猫：每种 1 只，${r.catsCount ? `本局最多 ${r.catsCount} 只` : '房主还没设猫数量（最多 5 只）'}；鼠房上限 ${r.miceCount || 30} 只。鼠王 1 / 拳击鼠 2 / 工程鼠 3 / 胆小鼠 4，玩具鼠与小白鼠不限。`;
+    const nCat = Number(r.catsCount) || 0;
+    const catRule = catDup
+      ? `猫：本局 ${nCat} 只，数量超过 5 种，已放开「每种猫只能 1 只」，同种猫可以多只`
+      : `猫：每种 1 只${nCat ? `，本局最多 ${nCat} 只` : '（房主还没设猫数量）'}`;
+    qh.textContent = `${catRule}；鼠房上限 ${r.miceCount || 30} 只。鼠王 1 / 拳击鼠 2 / 工程鼠 3 / 胆小鼠 4，玩具鼠与小白鼠不限。`;
   }
 }
 
@@ -1271,11 +1303,12 @@ function renderAdminBotPanel() {
   if (!sel) return;
   const cats = (S.roles && S.roles.cats) || ROLE_UI.cat;
   const mice = (S.roles && S.roles.mice) || ROLE_UI.mouse;
-  const sig = [...cats, ...mice].map((x) => `${x.code}:${x.used == null ? '' : x.used}:${x.left == null ? '' : x.left}:${x.scoreWeight || ''}`).join('|');
+  const catDup = !!(S.roles && S.roles.catDup);
+  const sig = [catDup ? 'dup' : '', ...cats, ...mice].map((x) => x === 'dup' ? 'dup' : `${x.code}:${x.used == null ? '' : x.used}:${x.left == null ? '' : x.left}:${x.scoreWeight || ''}`).join('|');
   if (sel.dataset.sig !== sig) {
     const old = sel.value;
     const opt = (role, x) => {
-      const full = !!x.quota && x.left === 0;
+      const full = !catDup && role === 'cat' ? false : (!!x.quota && x.left === 0);
       const quota = x.quota ? ` · ${x.used || 0}/${x.quota}` : '';
       const weight = x.scoreWeight ? ` · 评分×${Number(x.scoreWeight).toFixed(2)}` : '';
       return `<option value="${role}:${x.code}" ${full ? 'disabled' : ''}>${x.icon || ''} ${x.name}${weight}${quota}${full ? '（已满）' : ''}</option>`;
@@ -1366,6 +1399,11 @@ function renderLobby() {
   const hostRoleRow = $('#host-spectate-row');
   if (hostRoleRow) hostRoleRow.classList.toggle('hidden', !isHost() || r.phase !== 'lobby');
   const hostIsSpec = !!((S.meInfo && S.meInfo.spectator) || r.hostRole === 'spectator');
+  const lateSeg = $('#latejoin-seg');
+  if (lateSeg) {
+    const allow = r.allowLateJoin !== false;
+    $$('#latejoin-seg .segbtn').forEach((b) => b.classList.toggle('on', (b.dataset.latejoin === '1') === allow));
+  }
   $$('#lobby-host-role-seg .segbtn').forEach((b) => {
     b.classList.toggle('on', (b.dataset.hostrole === 'spectator') === hostIsSpec);
   });
@@ -1698,7 +1736,7 @@ function initMap() {
   S.map.createPane('playerPane');
   S.map.getPane('playerPane').style.zIndex = 9800;
   // 拖动/缩放地图时黑幕圈必须重新按头像屏幕坐标绘制，否则会看起来“圈跟着地图跑”
-  S.map.on('move zoom resize viewreset', () => { try { updateNightmareFog(); } catch (e) {} });
+  S.map.on('move zoom resize viewreset', () => { try { updateNightmareFog(); } catch (e) {} try { updateHoldFog(); } catch (e) {} });
 
   // 高德高清底图：scl=2 返回 512×512 高清瓦片。高清瓦片本身不带地名，
   // 所以再叠一层 256 普通瓦片，用 multiply 只保留路名/道路深色线条（白色底自动“透明”）。
@@ -1862,8 +1900,8 @@ function updateBoundaryCount() {
   const el = $('#be-count'); if (el) el.textContent = `已选 ${n} 个点${n < 3 ? ' · 至少再点 ' + (3 - n) + ' 个' : ''}`;
   const tip = $('#be-tip');
   if (tip) tip.textContent = n === 0
-    ? '拖动地图，把屏幕中心的十字准星对准校园边界；也可以直接点地图上的拐角。绕校园一圈至少 3 个点，建议 8–16 个点，点“保存边界”。'
-    : `已点 ${n} 个点。继续沿校园边界移动，依次点完一圈；十字准星加点和直接点地图都可以。`;
+    ? '拖动地图，把屏幕中心的十字准星对准活动范围边界；也可以直接点地图上的拐角。绕活动范围一圈至少 3 个点，建议 8–16 个点，点“保存边界”。'
+    : `已点 ${n} 个点。继续沿活动范围边界移动，依次点完一圈；十字准星加点和直接点地图都可以。`;
 }
 function undoBoundaryPoint() {
   if (!S.boundaryEdit || !S.boundaryEdit.points.length) return;
@@ -2154,7 +2192,14 @@ function updateMarkers() {
       m = L.marker(ll, { icon, pane: 'playerPane', zIndexOffset: me ? 400 : (p.r === 'cat' ? 200 : 100) }).addTo(S.map);
       m._sig = sig;
       m._lat = p.lat; m._lng = p.lng;
-      m.on('click', (e) => { L.DomEvent.stopPropagation(e); onMarker(p); });
+      m.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        // 关键：不能闭包用建 marker 时那个玩家对象。换角色（或同一房间重开下一局）后
+        // 服务端会推新对象，旧对象还停在上一局的角色上，卡片就会一直显示老角色。
+        // 点击时按 id 从最新 S.players 里重新取，拿不到才退回建 marker 时的对象。
+        const fresh = (S.players || []).find((x) => x && x.id === p.id) || p;
+        onMarker(fresh);
+      });
       S.markers.set(p.id, m);
     } else {
       // 坐标没变就不触发 Leaflet 重绘；45 人 1Hz 全量状态下能省掉大量无意义 setLatLng。
@@ -2280,6 +2325,7 @@ function updateMarkers() {
   updateShyCircle();
   updateRangeCircles();
   updateNightmareFog();
+  updateHoldFog();
 }
 
 /* 猫的抓捕参考圈：自己的抓捕半径；陷阱猫额外一圈蓝色“踩夹抓捕范围” */
@@ -2484,6 +2530,141 @@ function updateNightmareFog() {
   ring.style.width = ring.style.height = (rp * 2) + 'px';
   ring.style.left = (pt.x - rp) + 'px';
   ring.style.top = (pt.y - rp) + 'px';
+}
+
+/* 准备阶段（“老鼠先躲”倒计时）：猫被关在出发点 90 米圈里，圈外视野全被挡住 */
+let holdToastAt = 0;
+let holdWarnNum = 0, holdWarnShownAt = 0;
+function updateHoldFog() {
+  if (!S.map) return;
+  const r = S.room || {};
+  const h = r.hold;
+  const mapEl = document.getElementById('map');
+  let fog = document.getElementById('hold-fog');
+  let ring = document.getElementById('hold-ring');
+  let lbl = document.getElementById('hold-tip');
+  if (mapEl) {
+    if (!fog) { fog = document.createElement('div'); fog.id = 'hold-fog'; mapEl.appendChild(fog); }
+    if (!ring) { ring = document.createElement('div'); ring.id = 'hold-ring'; mapEl.appendChild(ring); }
+    if (!lbl) { lbl = document.createElement('div'); lbl.id = 'hold-tip'; mapEl.appendChild(lbl); }
+  }
+  if (!fog || !ring) return;
+  const active = !!(h && h.lat != null && r.phase === 'hide');
+  if (!active) {
+    fog.style.display = 'none'; ring.style.display = 'none';
+    if (lbl) lbl.style.display = 'none';
+    return;
+  }
+  const ll = mapLL(h.lat, h.lng);
+  const pt = S.map.latLngToContainerPoint(ll);
+  const edge = mapLL(h.lat + (Number(h.r) || 90) / 111320, h.lng);
+  const p2 = S.map.latLngToContainerPoint(edge);
+  const rp = Math.max(38, Math.hypot(p2.x - pt.x, p2.y - pt.y));
+  fog.style.display = 'block';
+  fog.style.background = `radial-gradient(circle at ${pt.x}px ${pt.y}px, rgba(0,0,0,0) 0 ${rp}px, rgba(0,0,0,.99) ${rp + 1}px, #000 ${rp + 3}px)`;
+  ring.style.display = 'block';
+  ring.style.width = ring.style.height = (rp * 2) + 'px';
+  ring.style.left = (pt.x - rp) + 'px';
+  ring.style.top = (pt.y - rp) + 'px';
+  if (lbl) {
+    // 倒计时必须一秒一秒地跳：服务端 state 大约每 1~2 秒推一次，光靠它就会一下跳 2-3 秒，
+    // 所以这里用本地计时器刷新文案，几何位置仍由地图事件驱动。
+    lbl.style.display = 'block';
+    lbl.style.left = pt.x + 'px';
+    lbl.style.top = Math.max(6, pt.y - rp - 30) + 'px';
+    tickHoldLabel(lbl);
+    ensureHideTicker();
+  }
+}
+
+/* 准备期专用计时器：猫的圈内倒计时 + 鼠的“猫队还有 Ns 出发”都靠它逐秒刷新 */
+function ensureHideTicker() {
+  if (S.hideTickId) return;
+  S.hideTickId = setInterval(() => {
+    const r = S.room || {};
+    if (r.phase !== 'hide') return;
+    tickHoldLabel(document.getElementById('hold-tip'));
+    if (myRole() === 'mouse') tickHideBanner();
+  }, 500);
+}
+
+/* 逐秒刷新“老鼠还能躲 Ns”：以服务端下发的剩余秒数为基准，本地 500ms 递减，
+   不依赖推送频率，也不受手机与服务端时钟偏差影响（偏差大时 endsAt 会显示成 44s）。 */
+function holdLeftSeconds() {
+  const r = S.room || {};
+  const h = r.hold;
+  if (!h || r.phase !== 'hide') return 0;
+  if (S.holdBaseEndsAt !== h.endsAt) {
+    // 新一局 / 服务端调整了结束时间：重新采样基准
+    S.holdBaseEndsAt = h.endsAt;
+    S.holdBaseAt = Date.now();
+    S.holdBaseLeft = h.left != null ? Number(h.left) : Math.max(0, ((h.endsAt || 0) - Date.now()) / 1000);
+    holdWarnNum = 0;
+  }
+  return Math.max(0, Math.ceil(S.holdBaseLeft - (Date.now() - S.holdBaseAt) / 1000));
+}
+function tickHoldLabel(lbl) {
+  if (!lbl) return;
+  const r = S.room || {};
+  const h = r.hold;
+  if (!h || r.phase !== 'hide') { lbl.style.display = 'none'; return; }
+  const left = holdLeftSeconds();
+  lbl.textContent = left > 0 ? `准备中 · 老鼠还能躲 ${left}s` : '准备中 · 即将放出';
+}
+
+/* 猫越过出发圈时的“遵守规则”警告：红框横幅 + 圈线闪红 + 震两下，越界次数会累计 */
+function warnHoldLeave(n) {
+  const serverNum = Number(n) || 0;
+  holdWarnNum = Math.max(holdWarnNum + (serverNum > holdWarnNum ? 1 : 0), serverNum);
+  if (!holdWarnNum) holdWarnNum = 1;
+  const nowT = Date.now();
+  if (nowT - holdWarnShownAt < 1200) return;
+  holdWarnShownAt = nowT;
+  let box = document.getElementById('hold-warn');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'hold-warn';
+    box.innerHTML = '<div class="h"></div><div class="s"></div>';
+    document.body.appendChild(box);
+  }
+  const left = holdLeftSeconds();
+  const h1 = box.querySelector('.h'), s1 = box.querySelector('.s');
+  if (h1) h1.textContent = holdWarnNum > 1 ? `⛔ 第 ${holdWarnNum} 次越界 · 请遵守规则` : '⛔ 准备阶段不能离开出发圈';
+  if (s1) s1.textContent = left > 0
+    ? `猫必须待在圈内，等老鼠躲好（还有 ${left} 秒）才能出发`
+    : '猫必须待在圈内，等倒计时结束才能出发';
+  box.classList.remove('show');
+  void box.offsetWidth;
+  box.classList.add('show');
+  clearTimeout(warnHoldLeave._t);
+  warnHoldLeave._t = setTimeout(() => box.classList.remove('show'), 2800);
+  const ring = document.getElementById('hold-ring');
+  if (ring) {
+    ring.classList.remove('alert');
+    void ring.offsetWidth;
+    ring.classList.add('alert');
+    setTimeout(() => ring.classList.remove('alert'), 1150);
+  }
+  try { vibrate([60, 45, 60]); } catch (e) {}
+}
+// 调试/验收钩子：便于在浏览器里直接触发“越界警告”看样式（不影响正常流程）
+try { window.__warnHoldLeave = warnHoldLeave; } catch (e) {}
+
+/* 鼠视角准备期横幅：同样逐秒倒数，不再写死“5 分钟”；基准取服务端下发的剩余秒数 */
+function tickHideBanner() {
+  const r = S.room || {};
+  if (r.phase !== 'hide') return;
+  const banner = document.getElementById('banner');
+  if (!banner) return;
+  if (S.hideBannerEndsAt !== r.hideEndsAt) {
+    S.hideBannerEndsAt = r.hideEndsAt;
+    S.hideBannerAt = Date.now();
+    S.hideBannerLeft = r.hideLeft != null ? Number(r.hideLeft) : Math.max(0, ((r.hideEndsAt || 0) - Date.now()) / 1000);
+  }
+  const left = Math.max(0, Math.ceil(S.hideBannerLeft - (Date.now() - S.hideBannerAt) / 1000));
+  banner.textContent = left > 0
+    ? `快跑！猫队还有 ${left}s 出发 · 打开地图能看到所有猫的位置`
+    : '猫队已出发！快躲好 · 打开地图能看到所有猫的位置';
 }
 
 function onMarker(p) {
@@ -3132,19 +3313,21 @@ function updateGame() {
     banner.textContent = {
       1: '⚠️ 你已离开活动范围，请立即回到圈内',
       2: '⚠️ 你正靠近水域，注意脚下安全；可以继续移动',
-      3: '⚠️ 你已靠近校园边界，再往外就出活动范围了'
+      3: '⚠️ 你已靠近活动范围边界，再往外就出圈了'
     }[risk];
   } else if (r.phase === 'hide' && myRole() === 'cat') {
     banner.classList.remove('danger');
     banner.classList.remove('hidden');
-    banner.textContent = '鼠正在分散躲藏 · 你能看到他们的位置，但还不能抓';
+    banner.textContent = '准备阶段 · 猫不能离开这个区域（圈外全黑），老鼠躲好才能出发';
+    ensureHideTicker();
   } else if (r.phase === 'run') {
     banner.classList.remove('danger');
     banner.classList.add('hidden');
   } else if (r.phase === 'hide' && myRole() === 'mouse') {
     banner.classList.remove('danger');
     banner.classList.remove('hidden');
-    banner.textContent = '快跑！5 分钟后猫队出发 · 打开地图能看到所有猫的位置';
+    tickHideBanner();
+    ensureHideTicker();
   } else {
     banner.classList.remove('danger');
     banner.classList.add('hidden');
@@ -3207,8 +3390,10 @@ function updateGame() {
   const dualSoloRole = (S.viewAs === 'cat' || S.viewAs === 'mouse') ? S.viewAs : 'cat';
   if (r.testDual && isHost() && !S.memberView) actionHtml = (S.viewAs === 'cat' || S.viewAs === 'mouse') ? soloPanelHTML(S.viewAs) : dualPanelHTML(r);
   if (r.testDual && isHost() && S.memberView) actionHtml = soloPanelHTML(dualSoloRole);
-  if (S.actionSig !== actionHtml) {
-    S.actionSig = actionHtml;
+  // 空面板也要有一个明确的签名，否则 '' === '' 会让旧的猫操作台（抓捕 / 假分身）一直留在屏幕上。
+  const actionKey = actionHtml || '__empty__';
+  if (S.actionSig !== actionKey) {
+    S.actionSig = actionKey;
     row.innerHTML = actionHtml;
     $('#btn-catch') && $('#btn-catch').addEventListener('click', catchNearest);
     $('#btn-skill') && $('#btn-skill').addEventListener('click', useSkill);
@@ -3216,6 +3401,11 @@ function updateGame() {
     $('#btn-test-charge') && $('#btn-test-charge').addEventListener('click', () => testCharge('cat'));
     if (r.testDual && isHost() && (S.memberView || S.viewAs === 'cat' || S.viewAs === 'mouse')) bindSoloPanel(dualSoloRole);
     else { bindDualPanel(); if (!(r.testDual && isHost())) bindTestItems(); }
+  }
+  // 兜底自愈：当前角色本来就不该有操作台（鼠王等被动角色），屏幕上却还留着猫的操作按钮，直接清掉。
+  if (!actionHtml && row.querySelector('#btn-catch, #btn-trap-pick, #btn-skill')) {
+    S.actionSig = '__empty__';
+    row.innerHTML = '';
   }
 
   const acc = S.gpsAcc;
@@ -3230,11 +3420,16 @@ function updateGame() {
     ? `总测试 · 左摇杆控猫（${ROLE_NAMES[(S.testInfo && S.testInfo.cat && S.testInfo.cat.rc) || ''] || '猫'}） · 右摇杆控鼠（${ROLE_NAMES[(S.testInfo && S.testInfo.mouse && S.testInfo.mouse.rc) || ''] || '鼠'}） · 角色可随时切换 · 不加载导航 · 在线 ${S.room.online}/${S.room.total}`
     : '';
   const singleTestInfo = singleTestView ? ((S.testInfo || {})[S.viewAs]) : null;
+  // 结算/底栏不能再出现“待定”：成员视角跟着被查看的角色，房主观战写“观战”
+  const fineRole = (r.testDual && isHost())
+    ? (S.memberView ? (S.viewAs === 'mouse' ? 'mouse' : 'cat') : (S.viewAs === 'cat' || S.viewAs === 'mouse' ? S.viewAs : 'cat'))
+    : (role === 'cat' || role === 'mouse' ? role : 'spectator');
+  const fineRoleText = fineRole === 'spectator' ? '观战' : roleName(fineRole);
   const fineHtml = singleTestView && singleTestInfo
     ? `你的定位精度 ±${Math.round(singleTestInfo.acc || 0)}m · ${roleName(S.viewAs)} · 抓捕半径 ${singleTestInfo.catchR || S.room.catchRadius || 20}m · 在线 ${S.room.online}/${S.room.total}`
     : dualFine || (acc == null
     ? '定位未就绪 · 请允许定位'
-    : `你的定位精度 ±${Math.round(acc)}m · ${roleName(role)} · 抓捕半径 ${me.hn > 0 ? ((S.room.catchRadius || 20) * 2) : (S.room.catchRadius || 20)}m${rage ? ' · 🔥狂暴' : ''}${catchText}${cheeseText} · 🧈 ${oil.remaining}/${oil.total} · 🧈 ${oil.barrelsDone || 0}/${oil.barrelCount || 0}${finalText}${oilSlowText} · 在线 ${S.room.online}/${S.room.total}`);
+    : `你的定位精度 ±${Math.round(acc)}m · ${fineRoleText} · 抓捕半径 ${me.hn > 0 ? ((S.room.catchRadius || 20) * 2) : (S.room.catchRadius || 20)}m${rage ? ' · 🔥狂暴' : ''}${catchText}${cheeseText} · 🧈 ${oil.remaining}/${oil.total} · 🧈 ${oil.barrelsDone || 0}/${oil.barrelCount || 0}${finalText}${oilSlowText} · 在线 ${S.room.online}/${S.room.total}`);
   if (S.fineSig !== fineHtml) { S.fineSig = fineHtml; $('#fine-print').innerHTML = fineHtml; }
 
   updateMarkers();
@@ -3903,6 +4098,7 @@ function initTestJoystick() {
     S.testPos = { lat, lng };
     api('/api/testmove', { code: S.code, id: target.id, targetId: target.id, which, lat, lng, adminToken: adminToken() }).then((r) => {
       if (r && r.lat != null) S.testPos = { lat: r.lat, lng: r.lng };
+      if (r && r.holdClamped) warnHoldLeave(r.holdWarn);
       if (r && r.picked && r.picked.length) {
         clearPickedItemMarkers(r.picked);
         const labels = r.picked.map((t) => (ITEM_META[t] || {}).label || t).join('、');
@@ -3990,6 +4186,7 @@ function bindDualJoystick(baseSel, knobSel, which, posKey) {
     S[posKey] = { lat, lng };
     api('/api/testmove', { code: S.code, id: (info && info.id) || S.me.id, targetId: info && info.id, which: controlWhich, lat, lng, adminToken: adminToken() }).then((r) => {
       if (r && r.lat != null) S[posKey] = { lat: r.lat, lng: r.lng };
+      if (r && r.holdClamped) warnHoldLeave(r.holdWarn);
       if (r && r.picked && r.picked.length) {
         clearPickedItemMarkers(r.picked);
         const labels = r.picked.map((x) => (ITEM_META[x] || {}).label || x).join('、');
@@ -4109,6 +4306,13 @@ function fillTestRoleSelects() {
   if (m && !m.options.length) m.innerHTML = ROLE_UI.mouse.map((x) => `<option value="${x.code}">${x.icon} ${x.name}</option>`).join('');
 }
 
+/* 管理员测试局的“老鼠先躲 N 秒”：0 表示不躲、开局直接跑 */
+function testHideSec() {
+  const el = document.getElementById('test-hide-sec');
+  const n = Math.round(Number(el && el.value));
+  return isFinite(n) ? Math.max(0, Math.min(900, n)) : 0;
+}
+
 async function startDualTest() {
   await ACCOUNT.ready;
   if (!(await ensureRealName())) return;
@@ -4125,7 +4329,8 @@ async function startDualTest() {
       cats: Math.max(1, (S.testLineup && S.testLineup.cat.length) || 1),
       mice: Math.max(1, (S.testLineup && S.testLineup.mouse.length) || 1),
       catRcs: (S.testLineup && S.testLineup.cat) || [],
-      mouseRcs: (S.testLineup && S.testLineup.mouse) || []
+      mouseRcs: (S.testLineup && S.testLineup.mouse) || [],
+      hideSec: testHideSec()
     });
     await enterRoom(d.code, d.id, true);
     renderQR();
@@ -4466,13 +4671,13 @@ function openGameGuide(manual, focus) {
     </section>
 
     <section class="gg-sec">
-      <div class="gg-stitle"><span class="gg-no">06</span><div class="gg-sh"><b>结算</b><small>固定队池 + 个人评分</small></div></div>
+      <div class="gg-stitle"><span class="gg-no">06</span><div class="gg-sh"><b>结算</b><small>奖池按分数占比</small></div></div>
       <div class="gg-facts">
         <div class="gg-fact"><b>猫队 22/84</b><span>鼠队 62/84</span></div>
         <div class="gg-fact"><b>活鼠 46/62</b><span>出局鼠 16/62</span></div>
       </div>
       <div class="gg-note">📊 评分 = 基础 20 + 表现分 × 角色权重 + 胜方加成 30；基础 20 不参与权重。猫：梦魇 ×1.50 ＞ 破坏 ×1.35 ＞ 陷阱 ×1.20 ＞ 激光 ×1.10 ＞ 分身 ×1.00。鼠：工程 ×1.50 ＞ 拳击 ×1.35 ＞ 玩具 ×1.20 ＞ 鼠王 ×1.10 ＞ 小白 ×1.05 ＞ 胆小 ×1.00。</div>
-      <div class="gg-note">猫每抓 1 只 +10 分、不封顶；活鼠权重 5.0，出局鼠 1.0；嘉宾照常玩但不参与分钱。</div>
+      <div class="gg-note">猫每抓 1 只 +10 分、不封顶；奖金按总分占比分配（你的分 ÷ 全场分 × 奖池），嘉宾照常玩但不参与分钱。</div>
     </section>
 
     <div class="row" style="margin-top:12px"><button class="btn primary" id="gg-ok">知道了，开始</button></div>
@@ -4654,21 +4859,54 @@ function showEnd() {
     </div>
     <div class="card">
       <div class="sub-title" style="margin-top:0">⭐ 玩家评分 <span class="mini">本局 ${S.room.itemTotal || 0} 个道具 · 使用 ${S.room.itemUsed || 0} 次</span></div>
-      ${scores.length ? scores.slice(0, 10).map((s, i) => `<div class="rank score-row"><div class="i">${i + 1}</div><div class="av">${roleAvatar(s.role, s.rc)}</div><div class="n"><span class="rank-name">${esc(s.name)}</span>${roleChip(s.role)}<div class="mini score-detail">${esc(s.detail)}</div></div><div class="v score-v">${s.total}<small>分</small></div></div>`).join('') : '<div class="mini">本局还没有评分</div>'}
+      ${scores.length ? scores.slice(0, 10).map((s, i) => rankRow({
+        i: i + 1,
+        av: roleAvatar(s.role, s.rc),
+        name: s.name,
+        me: isMine(s),
+        chip: roleChip(s.role),
+        sub: `<span class="rk-role">${esc(ROLE_NAMES[s.rc] || '')}</span>${s.detail ? `<span class="rk-detail">${esc(s.detail)}</span>` : ''}`,
+        value: `<span class="rk-big">${s.total}</span><small>分</small>`,
+        big: true
+      })).join('') : '<div class="mini">本局还没有评分</div>'}
       <div class="hint" style="margin-top:8px">v4 评分 = 基础 20 +（生存/抓捕 + 躲避 + 道具 + 奶酪 + 偷油/守油 + 终局 + 奖励 - 警告）× 角色权重 + 胜方加成 30。猫：梦魇 ×1.50 ＞ 破坏 ×1.35 ＞ 陷阱 ×1.20 ＞ 激光 ×1.10 ＞ 分身 ×1.00；鼠：工程 ×1.50 ＞ 拳击 ×1.35 ＞ 玩具 ×1.20 ＞ 鼠王 ×1.10 ＞ 小白 ×1.05 ＞ 胆小 ×1.00。完整明细见导出的 Excel「评分」表。</div>
     </div>
     <div class="card">
       <div class="sub-title" style="margin-top:0">💰 奖金结算 · 奖池 ¥${S.room.prizePool || S.room.pot || 0}</div>
-      ${S.players.slice().sort((a, b) => (b.pz || 0) - (a.pz || 0)).slice(0, 8).map((p, i) => `<div class="rank"><div class="i">${i + 1}</div><div class="av">${roleAvatar(p.r, roleCodeOf(p))}</div><div class="n"><span class="rank-name">${esc(p.n)}</span>${roleChip(p.r)}</div><div class="v">¥${(p.pz || 0).toFixed(2)}</div></div>`).join('')}
-      <div class="hint" style="margin-top:8px">v3 分钱：固定队池猫 22/84、鼠 62/84；鼠队内活鼠 46/62、出局 16/62。权重活鼠 5.0、出局鼠 1.0、猫 2.0+0.4×抓捕数；猫永远不为 0，活鼠明显高于出局鼠，无贡献早出局鼠可为 0。</div>
+      ${S.players.slice().sort((a, b) => (b.pz || 0) - (a.pz || 0)).slice(0, 8).map((p, i) => rankRow({
+        i: i + 1,
+        av: rankAvOf(p),
+        name: p.n,
+        me: isMine(p),
+        chip: rankChipOf(p),
+        sub: `${esc(rankRoleText(p) || '玩家')}${p.pct != null ? ` · 占比 ${p.pct}%` : ''}`,
+        value: `¥${(p.pz || 0).toFixed(2)}`
+      })).join('')}
+      <div class="hint" style="margin-top:8px">分钱规则：奖池 ÷ 全场总分 × 你自己的总分 = 你的奖金。分数里的生存/抓捕/道具/偷油都由系统实时统计，谁分数高谁拿得多，不再乘任何系数；嘉宾和观战不参与分钱。</div>
     </div>
     <div class="card">
       <div class="sub-title" style="margin-top:0">猫队战绩</div>
-      ${cats.map((p, i) => `<div class="rank"><div class="i">${i + 1}</div><div class="av">${roleAvatar('cat', roleCodeOf(p))}</div><div class="n"><span class="rank-name">${esc(p.n)}</span>${roleChip('cat')}<span class="mini"> ${ROLE_NAMES[roleCodeOf(p)] || ''}</span></div><div class="v">${p.c} 只 · ¥${(p.pz || 0) + (p.bn || 0)}</div></div>`).join('') || '<div class="mini">无</div>'}
+      ${cats.map((p, i) => rankRow({
+        i: i + 1,
+        av: rankAvOf(p),
+        name: p.n,
+        me: isMine(p),
+        chip: '<span class="chip cat">猫</span>',
+        sub: `${esc(ROLE_NAMES[roleCodeOf(p)] || '猫')} · 抓到 ${p.c || 0} 只`,
+        value: `¥${(p.pz || 0) + (p.bn || 0)}`
+      })).join('') || '<div class="mini">无</div>'}
     </div>
     <div class="card">
       <div class="sub-title" style="margin-top:0">鼠队战绩</div>
-      ${mice.map((p, i) => `<div class="rank"><div class="i">${i + 1}</div><div class="av">${roleAvatar('mouse', roleCodeOf(p))}</div><div class="n"><span class="rank-name">${esc(p.n)}</span>${roleChip('mouse')}<span class="mini"> ${ROLE_NAMES[roleCodeOf(p)] || ''}</span></div><div class="v">${(p.ch || 0)} 块奶酪 · 剩 ${(p.lv || 0)} 命 · ¥${(p.pz || 0) + (p.bn || 0)}</div></div>`).join('') || '<div class="mini">无</div>'}
+      ${mice.map((p, i) => rankRow({
+        i: i + 1,
+        av: rankAvOf(p),
+        name: p.n,
+        me: isMine(p),
+        chip: '<span class="chip mouse">鼠</span>',
+        sub: `${esc(ROLE_NAMES[roleCodeOf(p)] || '鼠')} · ${p.ch || 0} 块奶酪 · 剩 ${p.lv || 0} 命`,
+        value: `¥${(p.pz || 0) + (p.bn || 0)}`
+      })).join('') || '<div class="mini">无</div>'}
     </div>
     ${adminToken() ? `<button class="btn ghost wide" id="e-export" style="margin-top:8px">📊 导出 Excel 战绩（管理员）</button>` : ''}
     <div class="row" style="margin-top:6px">
@@ -4985,7 +5223,7 @@ function paintAdminCard() {
   const createHint = $('#create-hint');
   if (createHint) createHint.innerHTML = token
     ? '当前是管理员模式，可直接建房，也可在“最近房间”里点 <b>生成游戏激活码</b> 发给要开房的人。建好后把 6 位房间号发群里，其他人直接输入房间号加入。'
-    : '普通同学必须向管理员要 <b>一次性游戏激活码</b>，一个码只能开一次房；管理员进入管理员模式后可直接建房。建好后把 6 位房间号发群里，其他人直接输入房间号加入，不用登录。';
+    : '普通玩家必须向管理员要 <b>一次性游戏激活码</b>，一个码只能开一次房；管理员进入管理员模式后可直接建房。建好后把 6 位房间号发群里，其他人直接输入房间号加入，不用登录。';
 }
 function adminTime(t) {
   if (!t) return '—';
@@ -5125,7 +5363,7 @@ async function openAdminRoomData(code) {
     const d = await api('/api/admin/room-data', { adminToken: token, code });
     const sm = d.summary || {};
     const scores = (d.scores || []).slice().sort((a, b) => b.total - a.total);
-    const rows = scores.slice(0, 12).map((x, i) => `<div class="rank"><div class="i">${i + 1}</div><div class="n">${esc(x.name)} <span class="mini">${roleName(x.role)}${x.guest ? ' · 嘉宾' : ''}</span></div><div class="v">${x.total} 分 · 权重 ${x.weight} · ¥${x.prize == null ? 0 : x.prize}</div></div>`).join('');
+    const rows = scores.slice(0, 12).map((x, i) => `<div class="rank"><div class="i">${i + 1}</div><div class="n">${esc(x.name)} <span class="mini">${roleName(x.role)}${x.guest ? ' · 嘉宾' : ''}</span></div><div class="v">${x.total} 分 · 占比 ${x.pct == null ? 0 : x.pct}% · ¥${x.prize == null ? 0 : x.prize}</div></div>`).join('');
     const playerRows = (d.players || []).map((p) => {
       const pid = p.id || '';
       const stateText = p.spectator ? '观战中' : (p.online ? '在线' : '离线');
@@ -5484,7 +5722,8 @@ async function createTestRoom(role) {
       cats: Math.max(1, lineup.cat.length || 1),
       mice: Math.max(1, lineup.mouse.length || 1),
       catRcs: lineup.cat,
-      mouseRcs: lineup.mouse
+      mouseRcs: lineup.mouse,
+      hideSec: testHideSec()
     });
     await enterRoom(d.code, d.id, true);
     renderQR();
@@ -5738,6 +5977,18 @@ $$('#host-role-seg .segbtn').forEach((b) => b.addEventListener('click', () => {
   if (h) h.value = b.dataset.hostrole || 'pending';
 }));
 $$('#lobby-host-role-seg .segbtn').forEach((b) => b.addEventListener('click', () => setHostRole(b.dataset.hostrole, b)));
+// 中途加入开关：房主随时可切（大厅里切换只是预置，对局中立即生效）
+$$('#latejoin-seg .segbtn').forEach((b) => b.addEventListener('click', async () => {
+  if (!isHost() || !S.room) return;
+  const on = b.dataset.latejoin === '1';
+  if ((S.room.allowLateJoin !== false) === on) return;
+  try {
+    await api('/api/latejoin', { code: S.code, id: S.me.id, on });
+    S.room.allowLateJoin = on;
+    $$('#latejoin-seg .segbtn').forEach((x) => x.classList.toggle('on', x === b));
+    toast(on ? '已允许中途加入（新人为观战）' : '已关闭本局中途加入', 'good');
+  } catch (e) { toast(e.message, 'bad'); }
+}));
 $('#btn-rank').addEventListener('click', openRank);
 $('#btn-host').addEventListener('click', openHostPanel);
 $('#btn-host-lobby') && $('#btn-host-lobby').addEventListener('click', openHostPanel);

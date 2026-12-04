@@ -170,8 +170,8 @@
   .person .nm .me{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:17px;font-size:10px;color:var(--gold);margin-left:2px;font-weight:700;border:1px solid rgba(235,208,143,.3);padding:0 5px;border-radius:5px;line-height:1;white-space:nowrap}
   .person .gst-tag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:17px;font-size:9.5px;line-height:1;color:#5a3511;margin-left:2px;padding:0 5px;border-radius:5px;background:linear-gradient(180deg,#f8dfac,#e8bf78);border:1px solid #b7813f;font-weight:900;white-space:nowrap}
   .chip{font-size:10.5px;padding:4px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap;font-weight:700;letter-spacing:.3px}
-  .chip.cat{background:rgba(255,124,108,.14);color:#FFB0A4;border-color:rgba(255,124,108,.32)}
-  .chip.mouse{background:rgba(95,211,255,.12);color:#9BE7FF;border-color:rgba(95,211,255,.3)}
+  .chip.cat{background:rgba(255,72,60,.20);color:#FFB4A8;border-color:rgba(255,72,60,.55)}
+  .chip.mouse{background:rgba(64,132,255,.20);color:#A9CCFF;border-color:rgba(64,132,255,.55)}
   .chip.pending{background:rgba(255,255,255,.06);color:var(--dim);border-color:var(--line)}
   .chip.off{background:rgba(255,255,255,.03);color:#5F6A7D}
   .mini{font-size:10.5px;color:var(--dim)}
@@ -628,8 +628,8 @@
   .person .av img{width:100%;height:100%;object-fit:contain;display:block}
   .person .nm{color:#3b1d10;font-weight:800}
   .person .nm .me{color:#f7e3bc;background:#8a2b1e;border-color:#bf8440;border-radius:4px}
-  .chip.cat{background:#7d1d17;color:#ffe9c9;border-color:#ba7a34}
-  .chip.mouse{background:#efe0c1;color:#7d2a1c;border-color:#b88044}
+  .chip.cat{background:#b32b1f;color:#ffe9dd;border-color:#e05a3c}
+  .chip.mouse{background:#1b5580;color:#e4f2ff;border-color:#4a8fc4}
   .chip.pending{background:rgba(255,246,226,.5);color:#7a5538;border-color:rgba(91,49,24,.3)}
   .chip.off{background:rgba(255,246,226,.34);color:#8d7358}
   .mini{color:#6f4d31}.pz{color:#8f2d1f}
@@ -1190,6 +1190,11 @@ body.oil-picking #oil-action{display:none !important}
   /* v7.5：房主身份分段按钮 / 激活码按钮 */
   #host-role-field .seg,#lobby-host-role-seg{width:100%;margin-left:0;margin-top:4px}
   #host-role-field .seg .segbtn,#lobby-host-role-seg .segbtn{flex:1;padding:10px 6px;font-size:13px;font-weight:800}
+/* 中途加入：说明太长，改成“说明在上、整行分段按钮在下”，避免两个按钮被挤成窄条 */
+.step.step-stack{display:block;align-items:stretch}
+.step.step-stack>div:first-child{margin-bottom:10px}
+.step.step-stack .seg{width:100%;margin-left:0;gap:8px}
+.step.step-stack .seg .segbtn{flex:1 1 0;padding:10px 6px;font-size:13.5px;font-weight:800;white-space:nowrap}
   .btn.gold{background-image:linear-gradient(180deg,rgba(255,229,168,.98),rgba(213,160,75,.98)),url('/assets/texture-paper.webp');border:1px solid #8c5a22;color:#4a2408;font-weight:900}
   .btn.gold:active{filter:brightness(.96)}
   .btn.busy{opacity:.62;pointer-events:none}
@@ -1278,7 +1283,7 @@ body.oil-picking #oil-action{display:none !important}
 .guidebox .g-prop span{font-size:10.8px;line-height:1.45;color:#59402e;min-width:0}
 .guidebox .g-propnote{font-size:10.4px;line-height:1.55;color:#795538;margin-top:6px}
 
-/* ============ 角色系统 ============ */
+/* ============ 2.0 角色系统 ============ */
 .role-tabs{display:flex;gap:8px;margin:10px 0 8px}
 .role-tabs .segbtn{flex:1;padding:9px 6px;font-size:13.5px;font-weight:800;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);opacity:.72}
 .role-tabs .segbtn.on{background:linear-gradient(180deg,#e7bd72,#c9924a);color:#3a1210;border-color:var(--gold2);opacity:1;box-shadow:0 2px 0 rgba(0,0,0,.18)}
@@ -1302,7 +1307,7 @@ body.oil-picking #oil-action{display:none !important}
 .test-role-bar select{max-width:96px;padding:5px 6px;border-radius:9px;border:1px solid var(--line2);background:#3a1210;color:#f5e6c8;font-size:11px}
 .test-joystick.right{left:auto;right:12px}
 
-/* ===== 管理员总测试 · 双角色操作台 ===== */
+/* ===== 2.0 管理员总测试 · 双角色操作台 ===== */
 .dual-wrap{display:flex;flex-direction:column;gap:6px;width:100%}
 .dual-row{border:1px solid var(--line);border-radius:12px;padding:6px 8px;background:rgba(255,246,225,.72)}
 .dual-row.cat{border-left:4px solid var(--cat2)}
@@ -1320,7 +1325,7 @@ body.oil-picking #oil-action{display:none !important}
 .las-dir span{font-size:9.5px;color:var(--dim)}
 @media (max-width:370px){.dual-btn{font-size:10px!important}}
 
-/* ===== 测试视角 / 阵容 / 阵营头像边框 ===== */
+/* ===== 2.0 测试视角 / 阵容 / 阵营头像边框 ===== */
 /* 地图头像：猫红、鼠蓝，一眼区分阵营；切换角色会即时换头像 */
 .pm .dot.cat { border-color: #e2452f; box-shadow: 0 0 0 3px rgba(226,69,47,.42), 0 4px 12px rgba(0,0,0,.5); }
 .pm .dot.mouse { border-color: #2f7fe0; box-shadow: 0 0 0 3px rgba(47,127,224,.42), 0 4px 12px rgba(0,0,0,.5); }
@@ -1354,11 +1359,39 @@ body.oil-picking #oil-action{display:none !important}
 .solo-btns .btn { flex: 1; min-width: 0; font-size: 12px; padding: 8px 6px; }
 .solo-wrap.mouse .solo-btns #solo-oil { flex: .9; }
 
-/* ===== 梦魇黑幕 / 胆小鼠视野圈 / 猫箭头 / 激光摇杆 / 玩具鼠选点 ===== */
+/* ===== 2.0 本轮：梦魇黑幕 / 胆小鼠视野圈 / 猫箭头 / 激光摇杆 / 玩具鼠选点 ===== */
 /* 黑幕只压暗圈外地图像素，层级放在头像下面：头像、名字、自己始终原色可见 */
 #nightmare-fog { position: absolute; inset: 0; z-index: 350; pointer-events: none; display: none; }
 #nightmare-ring { position: absolute; z-index: 9001; border: 2px solid rgba(118,176,255,.8); border-radius: 50%;
   box-shadow: 0 0 26px rgba(60,120,255,.45), inset 0 0 26px rgba(60,120,255,.18); pointer-events: none; display: none; }
+
+/* 准备阶段猫的出发圈：圈内留原色、圈外全黑，圈线是暖金色 */
+#hold-fog { position: absolute; inset: 0; z-index: 9002; pointer-events: none; display: none; }
+#hold-ring { position: absolute; z-index: 9003; border: 3px solid rgba(255,206,120,.92); border-radius: 50%;
+  box-shadow: 0 0 30px rgba(255,190,90,.55), inset 0 0 30px rgba(255,190,90,.22); pointer-events: none; display: none; }
+#hold-tip { position: absolute; z-index: 9004; transform: translateX(-50%); white-space: nowrap; display: none;
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; letter-spacing: .5px; pointer-events: none;
+  color: #fff3dd; background: rgba(38,22,10,.82); border: 1px solid rgba(255,206,120,.55);
+  box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+
+/* 猫越界警告：红色横幅压在顶部 HUD 下方，圈线同时闪红，明确提示“必须守规则” */
+#hold-warn { position: fixed; left: 50%; top: calc(168px + var(--safe-t)); transform: translate(-50%, -10px);
+  z-index: 9300; display: none; width: calc(100vw - 28px); max-width: 420px; box-sizing: border-box;
+  padding: 10px 14px; border-radius: 14px; text-align: center;
+  color: #ffe9e4; background: linear-gradient(180deg, rgba(96,20,14,.97), rgba(48,9,7,.98));
+  border: 2px solid #ff5b48; box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 24px rgba(255,74,54,.45); pointer-events: none; }
+#hold-warn .h { font-size: 15px; font-weight: 900; letter-spacing: .5px; }
+#hold-warn .s { margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: #ffc7bb; }
+#hold-warn.show { display: block; animation: holdWarnIn .22s ease-out both; }
+@keyframes holdWarnIn {
+  from { opacity: 0; transform: translate(-50%, -16px) scale(.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+#hold-ring.alert { animation: holdRingAlert .58s ease-in-out 2; }
+@keyframes holdRingAlert {
+  0%, 100% { border-color: rgba(255,206,120,.92); box-shadow: 0 0 30px rgba(255,190,90,.55), inset 0 0 30px rgba(255,190,90,.22); }
+  50% { border-color: #ff4a38; box-shadow: 0 0 36px rgba(255,64,44,.9), inset 0 0 44px rgba(255,64,44,.45); }
+}
 
 /* 箭头贴着名字牌上沿，不再飘在头像上方很远 */
 .pm .cat-arrow { position: absolute; left: 50%; top: 24px; width: 0; height: 0; pointer-events: none;
@@ -1438,7 +1471,7 @@ body.oil-picking #oil-action{display:none !important}
   .la-deg { font-size: 18px; }
 }
 
-/* 规则页角色图鉴：头像 + 介绍，猫鼠分组 */
+/* 2.0 规则页角色图鉴：头像 + 介绍，猫鼠分组 */
 .role-guide{margin-top:8px}
 .rg-group{border-radius:12px;padding:9px 10px;margin-top:8px;border:1px solid #e5d1ae;background:#fffdf8}
 .rg-group.cat{border-left:4px solid #b54b3c}
@@ -1928,13 +1961,17 @@ body.home-admin-open { overflow: hidden; }
 }
 /* 视角条在场时，播报必须让到视角条下方；梦魇计时再让到播报下方，三者不互相压住。 */
 body.persp-live .top-broadcast { top: calc(166px + var(--safe-t)) !important; }
+/* 准备期横幅同理：测试/观战视角条会把第一行盖住，整条让到视角条下方 */
+body.persp-live .banner { top: calc(166px + var(--safe-t)) !important; }
 body.broadcast-live #nightmare-count { top: calc(254px + var(--safe-t)) !important; }
 @media (max-width: 430px) {
   body.persp-live .top-broadcast { top: calc(162px + var(--safe-t)) !important; }
+  body.persp-live .banner { top: calc(162px + var(--safe-t)) !important; }
   body.broadcast-live #nightmare-count { top: calc(250px + var(--safe-t)) !important; }
 }
 @media (max-width: 370px) {
   body.persp-live .top-broadcast { top: calc(158px + var(--safe-t)) !important; }
+  body.persp-live .banner { top: calc(158px + var(--safe-t)) !important; }
   body.broadcast-live #nightmare-count { top: calc(246px + var(--safe-t)) !important; }
 }
 /* 下排两枚标记移到名字牌左右外侧，和姓名保持水平净空 */
@@ -2019,3 +2056,30 @@ body.admin-observer #test-toolbar { display: none !important; }
 
 
 
+
+/* ===== 结算页统一榜单行（序号 / 头像 / 名字+身份 / 数值） ===== */
+#scr-end .rank.rk { display: grid; grid-template-columns: 22px 34px minmax(0, 1fr) auto;
+  align-items: center; column-gap: 9px; row-gap: 0; padding: 10px 11px; }
+#scr-end .rank.rk .i { width: 22px; font-size: 13px; text-align: center; }
+#scr-end .rank.rk .av { width: 34px; height: 34px; min-width: 34px; }
+#scr-end .rank.rk .n { display: block; min-width: 0; overflow: hidden; white-space: normal; }
+#scr-end .rank.rk .rk-top { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: nowrap; }
+#scr-end .rank.rk .rk-name { font-size: 14.5px; font-weight: 800; letter-spacing: .2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+#scr-end .rank.rk .rk-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px;
+  margin-top: 2px; font-size: 11px; line-height: 1.45; color: #7a5237; }
+#scr-end .rank.rk .rk-role { font-weight: 700; color: #8a2a1d; }
+#scr-end .rank.rk .rk-detail { color: #7a5237; }
+#scr-end .rank.rk .v { font-size: 12.5px; font-weight: 700; color: #6d482f; text-align: right;
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+#scr-end .rank.rk .v small { font-size: 10px; font-weight: 600; margin-left: 1px; color: #8a6a4c; }
+#scr-end .rank.rk .rk-big { font-size: 20px; font-weight: 900; color: #b4371f; }
+#scr-end .rank.rk.mine { background: rgba(255,226,170,.72); border-color: #d28a3a;
+  box-shadow: inset 0 0 0 1px rgba(210,138,58,.35); }
+#scr-end .rank.rk .chip { flex: 0 0 auto; margin: 0; }
+#scr-end .rank.rk .chip.spec { background: rgba(90,74,58,.85); color: #ffe9c4; border-color: rgba(255,214,150,.45); }
+#scr-end .rank.rk .me-tag { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; font-size: 10.5px;
+  font-weight: 900; color: #5a1c0e; background: linear-gradient(180deg,#ffe6a8,#f0bf63);
+  border: 1px solid rgba(140,80,20,.45); }
+#scr-end .rank.rk .av-eye { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
+  font-size: 16px; border-radius: 50%; background: radial-gradient(circle at 50% 35%,#fff6e2,#dcbf95); }

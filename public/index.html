@@ -91,15 +91,20 @@
         <select id="test-cat-role" class="txt" style="flex:1;min-width:0;padding:8px;font-size:12px"></select>
         <select id="test-mouse-role" class="txt" style="flex:1;min-width:0;padding:8px;font-size:12px"></select>
       </div>
+      <div class="row" style="margin-top:8px;gap:6px;align-items:center">
+        <span style="font-size:12px;color:#d9b98a;white-space:nowrap">老鼠先躲</span>
+        <input id="test-hide-sec" class="txt" type="number" inputmode="numeric" min="0" max="900" step="10" value="0" style="flex:1;min-width:0;padding:8px;font-size:12px" />
+        <span style="font-size:12px;color:#d9b98a;white-space:nowrap">秒（0=不躲）</span>
+      </div>
       <div class="test-lineup">
         <div class="tl-cap">要生成的测试猫（可多选；只当鼠时作为对手，总测试只用上面选的那只）</div>
         <div class="tl-chips" id="tl-cats"></div>
         <div class="tl-cap">要生成的测试鼠（可多选）</div>
         <div class="tl-chips" id="tl-mice"></div>
       </div>
-      <div class="hint" style="margin-top:6px">不用再填数量：点一次角色卡就加一只，重复点同一个角色会继续叠加；点「−」减一只。猫最多 12、鼠最多 30。只当猫/只当鼠时，局内顶部可直接切换老鼠角色。</div>
+      <div class="hint" style="margin-top:6px">不用再填数量：点一次角色卡就加一只，重复点同一个角色会继续叠加；点「−」减一只。猫最多 12、鼠最多 30。<b>老鼠先躲</b>填多少秒，测试局就先进入准备阶段（猫被锁在出发圈、圈外全黑），倒计时结束才放出猫；填 0 直接开跑。</div>
     </div>
-    <div class="hint" id="create-hint">管理员进入管理员模式后可直接建房并生成激活码；普通同学必须输入管理员发给你的游戏激活码，<b>一个激活码只能开一次房</b>。建房前可选房主身份：参战或观战。建好后把 6 位房间号发群里，其他人直接输入房间号加入，不用登录。</div>
+    <div class="hint" id="create-hint">管理员进入管理员模式后可直接建房并生成激活码；普通玩家必须输入管理员发给你的游戏激活码，<b>一个激活码只能开一次房</b>。建房前可选房主身份：参战或观战。建好后把 6 位房间号发群里，其他人直接输入房间号加入，不用登录。</div>
   </div>
 
   <div class="card myroom-card hidden" id="myroom-card">
@@ -160,8 +165,8 @@
       </div>
       <div class="g-item rule">
         <div class="g-h">🎭 选角：猫的房间 / 鼠的房间 / 🎲 随机</div>
-        <div class="g-p">大厅里分成猫的房间和鼠的房间，两边都可以看、都可以选。房主先设好猫、鼠人数；玩家进对应阵营的房间点角色卡，选完自动换成该角色头像、进入猫房或鼠房。每个房间顶部都有「🎲 随机角色」：选中后先不占具体角色名额，开局才在本阵营里随机分配。它的主要用途是“中转互换”：五个猫角色都满时，两名玩家先点随机释放自己的角色，再分别改选对方释放出来的角色，最后各自选回想要的角色。房主还能在成员列表里直接把人分成猫或鼠，被分到哪边就自动进入哪边的房间。猫房每种猫只有 1 个名额，所以猫最多 5 只、且不能重复；鼠房按配额：鼠王 1、拳击鼠 2、工程鼠 3、胆小鼠 4，玩具鼠和小白鼠不限。开局时仍未选角色的人默认随机：猫在未占用的猫角色里随机，鼠在可用的鼠角色里随机；随机猫如果无猫位可补则转为随机鼠。</div>
-        <div class="g-meta">猫不可重复 · 猫最多 5 · 鼠王1/拳击鼠2/工程3/胆小鼠4 · 随机卡可中转互换 · 未选默认随机</div>
+        <div class="g-p">大厅里分成猫的房间和鼠的房间，两边都可以看、都可以选。房主先设好猫、鼠人数；玩家进对应阵营的房间点角色卡，选完自动换成该角色头像、进入猫房或鼠房。每个房间顶部都有「🎲 随机角色」：选中后先不占具体角色名额，开局才在本阵营里随机分配。它的主要用途是“中转互换”：五个猫角色都满时，两名玩家先点随机释放自己的角色，再分别改选对方释放出来的角色，最后各自选回想要的角色。房主还能在成员列表里直接把人分成猫或鼠，被分到哪边就自动进入哪边的房间。猫房默认每种猫只有 1 个名额（猫最多 5 只、不能重复）；房主把「猫的数量」设到 5 只以上时，会自动放开限制，同一种猫可以出现多只。鼠房按配额：鼠王 1、拳击鼠 2、工程鼠 3、胆小鼠 4，玩具鼠和小白鼠不限。开局时仍未选角色的人默认随机：猫在未占用的猫角色里随机，鼠在可用的鼠角色里随机；随机猫如果无猫位可补则转为随机鼠。</div>
+        <div class="g-meta">默认猫不可重复 · 猫 ≤5 唯一，&gt;5 可同种 · 鼠王1/拳击鼠2/工程3/胆小鼠4 · 随机卡可中转互换 · 未选默认随机</div>
       </div>
 
       <div class="g-item rule role-guide">
@@ -184,7 +189,7 @@
             <div class="rg-card"><div class="rg-av"><img src="/assets/roles/engineer.webp" alt="工程鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">工程鼠</div><div class="rg-d">偷油速度翻倍；搬空一块充一次无敌盾，只有 1 条命、不刷额外生命；护盾期间每次被抓只扣 5 秒，时间没走完始终无敌。</div><div class="rg-meta">盾 30/40 秒 · 激光/分身只减半</div></div></div>
             <div class="rg-card"><div class="rg-av"><img src="/assets/roles/southern.webp" alt="拳击鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">拳击鼠</div><div class="rg-d">累计移动 1.5 公里获得鼠鼠拳击：100 米内猫禁攻 30 秒，但仍能放技能。</div><div class="rg-meta">一拳救队友 · 只禁攻击，技能仍可放</div></div></div>
             <div class="rg-card"><div class="rg-av"><img src="/assets/roles/toy.webp" alt="玩具鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">玩具鼠</div><div class="rg-d">在地图上自己点具体位置放一只 240 秒（4 分钟）假鼠，最多离自己 400 米；放完立刻进入 60 秒冷却，技能按钮显示剩余冷却秒数。</div><div class="rg-meta">假鼠 4 分钟 · 放置冷却 60 秒 · 按钮倒计时</div></div></div>
-            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/king.webp" alt="鼠王" loading="lazy"></div><div class="rg-tx"><div class="rg-n">鼠王</div><div class="rg-d">唯一角色，3 条命，头像带金色光环；60 米内除工程鼠外每只鼠获得一次致命伤害豁免：普通抓捕、激光扣命、第 3 次分身命中都可以挡下，触发后失去这次庇护。掉命不复活、不无敌，直接扣下一条命；只剩 1 命时，圈内除工程鼠外有第二条命的鼠会献命挡下抓捕。鼠王阵亡后所有鼠失去额外生命，并且全鼠偷油速度 -30%、持续 5 分钟。</div><div class="rg-meta">庇护 60 米 · 羁绊献命 60 米 · 阵亡后偷油 -30% / 5 分钟</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/king.webp" alt="鼠王" loading="lazy"></div><div class="rg-tx"><div class="rg-n">鼠王</div><div class="rg-d">唯一角色，3 条命，头像带金色光环；60 米内除工程鼠外每只鼠获得一次致命伤害豁免：普通抓捕、激光扣命、第 3 次分身命中都可以挡下，触发后失去这次庇护。掉命不复活、不无敌，直接扣下一条命；只剩 1 命时，圈内有第二条命的鼠（通常只有工程鼠）会献命挡下抓捕。鼠王阵亡后所有鼠失去额外生命，并且全鼠偷油速度 -30%、持续 5 分钟。</div><div class="rg-meta">庇护 60 米 · 羁绊献命 60 米 · 阵亡后偷油 -30% / 5 分钟</div></div></div>
           </div>
         </div>
       </div>
@@ -211,9 +216,9 @@
     <div class="foot-line" id="https-hint"></div>
     <div class="foot-line"><b>账号说明：</b>账号由本机自动生成并保存在服务器，换房间也不会变成别人。猫和鼠互相都能看到位置，地图上会刷新稀有道具。</div>
     <div class="foot-title">安全警示</div>
-    <div class="foot-line">本活动是同学自发组织的校园娱乐，请量力而行。奔跑时注意车辆、台阶、水域和施工区域，禁止在马路、湖边、天台、工地等危险区域追逐；夜间请结伴同行，身体不适立即停止并联系身边同学或管理员。</div>
+    <div class="foot-line">本活动是自发组织的户外娱乐，请量力而行。奔跑时注意车辆、台阶、水域和施工区域，禁止在马路、湖边、天台、工地等危险区域追逐；夜间请结伴同行，身体不适立即停止并联系身边同伴或管理员。</div>
     <div class="foot-title">免责声明</div>
-    <div class="foot-line">参与者应遵守校规和法律法规，对自己的行为及随身财物负责。因个人违规、危险动作、酒后或身体不适参与、擅自脱离活动范围造成的意外，组织者与开发维护者不承担超出法律规定之外的责任。紧急医疗请拨 120；遇到治安问题请直接拨打 110。</div>
+    <div class="foot-line">参与者应遵守当地规定和法律法规，对自己的行为及随身财物负责。因个人违规、危险动作、酒后或身体不适参与、擅自脱离活动范围造成的意外，组织者与开发维护者不承担超出法律规定之外的责任。紧急医疗请拨 120；遇到治安问题请直接拨打 110。</div>
     <div class="foot-title">禁止行为</div>
     <div class="foot-line">禁止虚拟定位、多开代打、外挂、破解、篡改数据、攻击服务器或接口；禁止恶意骚扰、尾随、堵人和人身攻击；禁止利用本程序及 AI 辅助功能进行任何破坏、攻击或违法用途。发现异常请截图并联系管理员。</div>
   </div>
@@ -261,7 +266,7 @@
 
   <div class="card role-picker" id="role-picker">
     <div class="sec-h"><span class="num">02</span>选角色 · 猫的房间 / 鼠的房间<span class="sec-tag" id="role-pick-tag">未选择</span></div>
-    <div class="hint" id="role-quota-hint">猫：每种猫只能 1 只（最多 5 只）。鼠：鼠王 1 / 拳击鼠 2 / 工程鼠 3 / 胆小鼠 4，玩具鼠与小白鼠不限。</div>
+    <div class="hint" id="role-quota-hint">猫：默认每种猫只能 1 只；把猫的数量设到 5 只以上会自动放开限制，同种猫可以多只。鼠：鼠王 1 / 拳击鼠 2 / 工程鼠 3 / 胆小鼠 4，玩具鼠与小白鼠不限。</div>
     <div class="role-tabs" id="role-tabs">
       <button class="segbtn on" data-faction="cat">🐱 猫的房间</button>
       <button class="segbtn" data-faction="mouse">🐭 鼠的房间</button>
@@ -290,7 +295,7 @@
       </div>
     </div>
     <div class="step">
-      <div><div class="k">猫的数量</div><div class="d">默认 0 = 全部是鼠（仅大厅预览）；至少设置 1 只猫、留 1 只鼠才能开局，也可点成员旁的「猫」单独指定</div></div>
+      <div><div class="k">猫的数量</div><div class="d">默认 0 = 全部是鼠（仅大厅预览）；至少 1 只猫、留 1 只鼠才能开局。设到 5 只以上会自动取消「每种猫只能 1 只」的限制，同种猫可多只</div></div>
       <div class="counter"><button data-set="cats" data-d="-1">−</button><input class="numinput" id="v-cats" type="number" inputmode="numeric" min="0" max="49" step="1" value="0"><button data-set="cats" data-d="1">+</button></div>
     </div>
     <div class="step">
@@ -315,6 +320,13 @@
     <div class="step">
       <div><div class="k">老鼠先躲</div><div class="d">0–15 分钟，可直接填写；鼠先分散，猫能看到但不能抓</div></div>
       <div class="counter"><button data-set="hide" data-d="-1">−</button><input class="numinput" id="v-hide" type="number" inputmode="numeric" min="0" max="15" step="1" value="5"><button data-set="hide" data-d="1">+</button></div>
+    </div>
+    <div class="step step-stack">
+      <div><div class="k">中途加入</div><div class="d">允许：开局后进房的人自动变观战，不参赛、不交入场费、不分钱；关闭：本局开始后新人进不来，下局恢复</div></div>
+      <div class="seg" id="latejoin-seg">
+        <button class="segbtn on" data-latejoin="1">允许观战</button>
+        <button class="segbtn" data-latejoin="0">关闭</button>
+      </div>
     </div>
     <div class="step">
       <div><div class="k">鼠隐身次数</div><div class="d">默认 2 次，可设 1–9 次；每局开始重置，管理员局中也能改；鼠可同时持有 2 个隐身</div></div>
@@ -465,7 +477,7 @@
 <div class="boundary-editor hidden" id="boundary-editor">
   <div class="be-head">
     <div class="be-title">📍 圈定活动范围</div>
-    <div class="be-tip" id="be-tip">拖动地图，把屏幕中心的十字准星对准校园边界；也可以直接点地图上的拐角。绕校园一圈至少 3 个点，建议 8–16 个点，点“保存边界”。</div>
+    <div class="be-tip" id="be-tip">拖动地图，把屏幕中心的十字准星对准活动范围边界；也可以直接点地图上的拐角。绕活动范围一圈至少 3 个点，建议 8–16 个点，点“保存边界”。</div>
   </div>
   <div class="be-cross" id="be-cross">＋</div>
   <div class="be-panel">

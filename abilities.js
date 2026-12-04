@@ -1,5 +1,5 @@
 'use strict';
-/* 猫鼠游戏 · 角色技能与被动实现（依赖注入，避免与 server.js 循环引用） */
+/* 猫鼠游戏 2.0 · 角色技能与被动实现（依赖注入，避免与 server.js 循环引用） */
 
 module.exports = function createAbilities(deps) {
   const {
@@ -78,10 +78,11 @@ module.exports = function createAbilities(deps) {
       return { hit: false, blocked: 'shelter' };
     }
 
-    // 鼠王羁绊：只剩 1 命时，庇护范围内除工程鼠/鼠王外、还有第二条命的老鼠自愿献命抵消
+    // 鼠王羁绊：只剩 1 命时，庇护范围内除鼠王外、还有第二条命的老鼠自愿献命抵消
+    // （含工程鼠：全房只有工程鼠可能带第 2 条命，排除它会让这条机制永远触发不了）
     if (king && target.id === king.id && (target.lives || 0) === 1) {
       const savior = [...room.players.values()]
-        .filter((s) => s.role === 'mouse' && !s.spectator && !s.reviving && roleCode(s) !== 'engineer' && roleCode(s) !== 'king'
+        .filter((s) => s.role === 'mouse' && !s.spectator && !s.reviving && roleCode(s) !== 'king'
           && (s.lives || 0) > 1 && s.lat != null
           && haversine(target.lat, target.lng, s.lat, s.lng) <= tune(room, 'king', 'bondR'))
         .sort((a, b) => haversine(target.lat, target.lng, a.lat, a.lng) - haversine(target.lat, target.lng, b.lat, b.lng))[0];
@@ -375,7 +376,7 @@ module.exports = function createAbilities(deps) {
       const lat = Number(body && body.lat), lng = Number(body && body.lng);
       let pos = null;
       if (isFinite(lat) && isFinite(lng)) {
-        if (!deps.inCampus(lat, lng)) return { ok: false, err: '只能把假老鼠放在校园活动范围内' };
+        if (!deps.inCampus(lat, lng)) return { ok: false, err: '只能把假老鼠放在活动范围内' };
         if (p.lat != null && haversine(p.lat, p.lng, lat, lng) > 400) return { ok: false, err: '假老鼠最多放在离你 400 米的位置' };
         pos = { lat, lng };
       } else {
