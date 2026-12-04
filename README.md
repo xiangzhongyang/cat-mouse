@@ -197,22 +197,22 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 
 | 头像 | 角色 | 一句话 |
 | :-: | --- | --- |
-| <img src="docs/avatars/clone.png" width="64" alt="分身猫"> | **分身猫**&nbsp;🐾 | 放一只假猫自动追最近的鼠，同一只鼠累计命中 3 次扣 1 条命，还能抢奶酪、破坏鼠的技能贮备 |
-| <img src="docs/avatars/nightmare.png" width="64" alt="梦魇猫"> | **梦魇猫**&nbsp;🌑 | 把视野圈外的地图压暗，圈内一切正常；自己视野 150 m、其他人 100 m |
-| <img src="docs/avatars/mao.png" width="64" alt="破坏猫"> | **破坏猫**&nbsp;🧶 | 站在黄油旁边把油点砸了，被破坏的油偷油减半，鼠要停下来修 |
-| <img src="docs/avatars/trap.png" width="64" alt="陷阱猫"> | **陷阱猫**&nbsp;🪤 | 地上撒鼠夹，10 米内自动触发锁死；被标记的鼠抓捕半径扩大到 50 米 |
-| <img src="docs/avatars/laser.png" width="64" alt="激光猫"> | **激光猫**&nbsp;🔺 | 跑满 1.5 km 蓄力，拖摇杆划一条 600 米光束，前段命中直接扣命 |
+| <img src="docs/avatars/clone.png" width="64" alt="分身猫"> | **分身猫** | 放一只假猫自动追最近的鼠，同一只鼠累计命中 3 次扣 1 条命，还能抢奶酪、破坏鼠的技能贮备 |
+| <img src="docs/avatars/nightmare.png" width="64" alt="梦魇猫"> | **梦魇猫** | 把视野圈外的地图压暗，圈内一切正常；自己视野 150 m、其他人 100 m |
+| <img src="docs/avatars/mao.png" width="64" alt="破坏猫"> | **破坏猫** | 站在黄油旁边把油点砸了，被破坏的油偷油减半，鼠要停下来修 |
+| <img src="docs/avatars/trap.png" width="64" alt="陷阱猫"> | **陷阱猫** | 地上撒鼠夹，10 米内自动触发锁死；被标记的鼠抓捕半径扩大到 50 米 |
+| <img src="docs/avatars/laser.png" width="64" alt="激光猫"> | **激光猫** | 跑满 1.5 km 蓄力，拖摇杆划一条 600 米光束，前段命中直接扣命 |
 
 ### 🐭 鼠（6 种）
 
 | 头像 | 角色 | 一句话 |
 | :-: | --- | --- |
-| <img src="docs/avatars/white.png" width="64" alt="小白鼠"> | **小白鼠**&nbsp;🧀 | 吃自己的奶酪，解锁 8 秒乱跳逃生，落点自动避开猫 |
-| <img src="docs/avatars/shy.png" width="64" alt="胆小鼠"> | **胆小鼠**&nbsp;🫣 | 以自己为圆心的隐身圈，猫进圈才看得见你 |
-| <img src="docs/avatars/engineer.png" width="64" alt="工程鼠"> | **工程鼠**&nbsp;🔧 | 偷油翻倍、全队加成，搬空一块就开无敌盾（免疫激光，但只有 1 条命） |
-| <img src="docs/avatars/southern.png" width="64" alt="拳击鼠"> | **拳击鼠**&nbsp;🥊 | 跑满 1.5 km，一拳让 100 米内的猫 30 秒不能攻击 |
-| <img src="docs/avatars/toy.png" width="64" alt="玩具鼠"> | **玩具鼠**&nbsp;🧸 | 放一只 4 分钟的假老鼠骗猫，只有鼠方能看到「假」字角标 |
-| <img src="docs/avatars/king.png" width="64" alt="鼠王"> | **鼠王**&nbsp;👑 | 三条命，庇护 60 米内队友；阵亡后全鼠失去额外生命、偷油减速 30%（持续 5 分钟） |
+| <img src="docs/avatars/white.png" width="64" alt="小白鼠"> | **小白鼠** | 吃自己的奶酪，解锁 8 秒乱跳逃生，落点自动避开猫 |
+| <img src="docs/avatars/shy.png" width="64" alt="胆小鼠"> | **胆小鼠** | 以自己为圆心的隐身圈，猫进圈才看得见你 |
+| <img src="docs/avatars/engineer.png" width="64" alt="工程鼠"> | **工程鼠** | 偷油翻倍、全队加成，搬空一块就开无敌盾（免疫激光，但只有 1 条命） |
+| <img src="docs/avatars/southern.png" width="64" alt="拳击鼠"> | **拳击鼠** | 跑满 1.5 km，一拳让 100 米内的猫 30 秒不能攻击 |
+| <img src="docs/avatars/toy.png" width="64" alt="玩具鼠"> | **玩具鼠** | 放一只 4 分钟的假老鼠骗猫，只有鼠方能看到「假」字角标 |
+| <img src="docs/avatars/king.png" width="64" alt="鼠王"> | **鼠王** | 三条命，庇护 60 米内队友；阵亡后全鼠失去额外生命、偷油减速 30%（持续 5 分钟） |
 
 ### 🎁 开局道具
 
