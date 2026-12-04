@@ -1,0 +1,26 @@
+{
+  "name": "cat-mouse-location-game",
+  "version": "1.0.0",
+  "private": false,
+  "description": "多人实时定位猫鼠游戏：手机 GPS 共享位置，自绘活动范围，猫抓鼠 / 鼠偷黄油，含 11 种角色技能与实时战报",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js --http",
+    "check": "node --check server.js && node --check abilities.js && node --check roles.js && node --check public/assets/app.js"
+  },
+  "keywords": [
+    "game",
+    "gps",
+    "leaflet",
+    "realtime",
+    "cat-and-mouse",
+    "multiplayer"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {},
+  "author": "LJ"
+}

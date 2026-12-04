@@ -1,0 +1,19 @@
+# 忽略运行时数据与本地环境
+node_modules/
+data/*.json
+data/certs/
+certs/*.pem
+certs/*.key
+certs/*.crt
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.tmp
+*.bak
+*.bak-*
+*.zip
+server.js.bak-fix-*

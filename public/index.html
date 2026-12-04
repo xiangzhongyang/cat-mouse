@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#230906" />
+<title>猫鼠游戏 v1.0 · 实时定位版</title>
+<link rel="icon" type="image/webp" href="/assets/app-icon.webp" />
+<link rel="preload" as="image" href="/assets/hero-redbrick.webp" type="image/webp" />
+<link rel="stylesheet" href="/assets/vendor/leaflet.css" />
+<script defer src="/assets/vendor/leaflet.js"></script>
+<script defer src="/assets/vendor/qrcode.min.js"></script>
+<link rel="preload" as="script" href="/assets/app.js?v=20261204v50a">
+<link rel="stylesheet" href="/assets/app.css?v=20261204v50a">
+</head>
+<body>
+<div id="bg-brick"></div>
+
+<!-- ============ 首页 ============ -->
+<section id="scr-home" class="scr">
+  <div class="aurora"></div>
+
+  <div class="brand">
+    <h1>猫鼠游戏</h1>
+    <p>Cat &amp; Mouse · v1.0</p>
+  </div>
+
+  <div class="card">
+    <div class="acct-row">
+      <div class="acct-avatar" id="acct-avatar">·</div>
+      <div class="acct-main">
+        <div class="acct-nick" id="acct-nick">正在注册…</div>
+        <div class="acct-sub">
+          <span class="badge-ok">✓ 已自动注册</span>
+          <span>本机专属身份</span>
+          <span class="acct-tag" id="acct-tag">—</span>
+          <button class="linkbtn" id="btn-rename">改名字</button>
+        </div>
+      </div>
+    </div>
+    <div class="status" id="loc-status"><span class="dotst"></span><span id="loc-text">正在检查定位权限…</span><button class="linkbtn" id="btn-gps" style="margin-left:auto">重新定位</button></div>
+    <div class="loc-guide hidden" id="loc-guide">
+      <div class="lg-ic">📍</div>
+      <div class="lg-main"><b>建议开启“始终允许”定位</b><span>锁屏或切到抖音后想继续上报位置，请到设置 → 权限 → 位置信息，把定位改成“始终允许 / 允许所有时间”。</span></div>
+      <button class="btn ghost" id="btn-loc-guide">去开启</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-h"><span class="num">管</span>管理员模式<span class="sec-tag" id="admin-mode-tag">未登录</span></div>
+    <div class="hint">普通玩家不需要管理员模式，直接输入房间号加入即可。需要测试、消息箱、导出战绩时，请填写管理员账号和密码登录。</div>
+    <button class="btn ghost wide" id="btn-admin-mode" style="margin-top:10px">🔐 账号 + 密码进入管理员模式</button>
+  </div>
+
+  <div class="card" id="admin-msg-card" style="display:none">
+    <div class="sec-h"><span class="num">邮</span>管理员消息箱<span class="sec-tag" id="admin-msg-count">0 条</span></div>
+    <div class="hint">定位模糊、信号异常、位置瞬移、出校或反复关定位，都会自动记到这里。</div>
+    <button class="btn ghost wide" id="btn-admin-msg" style="margin-top:10px">打开消息箱</button>
+  </div>
+
+  <div class="card" id="admin-room-card" style="display:none">
+    <div class="sec-h"><span class="num">房</span>最近房间 · 管理员<span class="sec-tag" id="admin-room-count">0 间</span></div>
+    <div class="hint">查看最近开过的房间、每局评分与分钱结果；在每间房的“数据”里可单独下载该房间 Excel；发现异常可直接关闭。</div>
+    <button class="btn ghost wide" id="btn-admin-rooms" style="margin-top:10px">🏠 最近房间 / 单房下载 / 清理</button>
+    <button class="btn gold wide" id="btn-gen-code" style="margin-top:8px">🎟️ 生成游戏激活码</button>
+    <div class="hint" id="activation-hint">激活码只能用一次：生成后复制发给要开房的人，开一次房就失效。</div>
+  </div>
+
+  <div class="card">
+    <div class="sec-h"><span class="num">01</span>创建房间<span class="sec-tag" id="create-tag">游戏激活码</span></div>
+    <div class="field" id="host-code-field" style="margin-bottom:10px">
+      <input id="host-code" class="txt" placeholder="输入管理员发给你的游戏激活码" autocomplete="off" />
+    </div>
+    <div class="field" id="host-role-field" style="margin-bottom:10px">
+      <span class="join-cap" style="margin-bottom:6px"><b>房主身份</b></span>
+      <div class="seg" id="host-role-seg">
+        <button class="segbtn on" data-hostrole="pending">⚔️ 参战（猫/鼠）</button>
+        <button class="segbtn" data-hostrole="spectator">👀 观战</button>
+      </div>
+      <input type="hidden" id="host-role" value="pending" />
+    </div>
+    <button class="btn primary wide" id="btn-create">立即建房 · 我来当房主</button>
+    <div id="admin-test-tools" style="display:none">
+      <div class="row" style="margin-top:9px;gap:6px">
+        <button class="btn gold" id="btn-test-cat" style="flex:1;min-width:0;font-size:12.5px">🐱 只当猫</button>
+        <button class="btn gold" id="btn-test-mouse" style="flex:1;min-width:0;font-size:12.5px">🐭 只当鼠</button>
+        <button class="btn gold" id="btn-test-dual" style="flex:1;min-width:0;font-size:12.5px">🧪 总测试</button>
+      </div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <select id="test-cat-role" class="txt" style="flex:1;min-width:0;padding:8px;font-size:12px"></select>
+        <select id="test-mouse-role" class="txt" style="flex:1;min-width:0;padding:8px;font-size:12px"></select>
+      </div>
+      <div class="test-lineup">
+        <div class="tl-cap">要生成的测试猫（可多选；只当鼠时作为对手，总测试只用上面选的那只）</div>
+        <div class="tl-chips" id="tl-cats"></div>
+        <div class="tl-cap">要生成的测试鼠（可多选）</div>
+        <div class="tl-chips" id="tl-mice"></div>
+      </div>
+      <div class="hint" style="margin-top:6px">不用再填数量：点一次角色卡就加一只，重复点同一个角色会继续叠加；点「−」减一只。猫最多 12、鼠最多 30。只当猫/只当鼠时，局内顶部可直接切换老鼠角色。</div>
+    </div>
+    <div class="hint" id="create-hint">管理员进入管理员模式后可直接建房并生成激活码；普通同学必须输入管理员发给你的游戏激活码，<b>一个激活码只能开一次房</b>。建房前可选房主身份：参战或观战。建好后把 6 位房间号发群里，其他人直接输入房间号加入，不用登录。</div>
+  </div>
+
+  <div class="card myroom-card hidden" id="myroom-card">
+    <div class="sec-h"><span class="num">房</span><span id="myroom-title">你已创建的房间</span><span class="sec-tag" id="myroom-phase">等待开局</span></div>
+    <div class="myroom-main">
+      <div class="myroom-code" id="myroom-code">000000</div>
+      <div class="myroom-meta" id="myroom-meta">房主 · 1 人</div>
+    </div>
+    <div class="myroom-acts">
+      <button class="btn primary" id="btn-myroom-enter">进入这个房间</button>
+      <button class="btn ghost" id="btn-myroom-dissolve">解散房间</button>
+    </div>
+    <div class="hint" id="myroom-hint">你已经在这个房间里。直接进入可以继续当房主；不玩了就点“解散房间”，解散后其他人会被结束本局，账号马上可以重新建房。</div>
+  </div>
+
+  <div class="card join-card">
+    <div class="sec-h"><span class="num">02</span>加入房间<span class="sec-tag">6 位房间号</span></div>
+    <div class="join-lead">输入房主发你的房间号；房间设了密码再填密码。</div>
+    <div class="join-fields">
+      <label class="join-field" for="in-code">
+        <span class="join-cap"><b>房间号</b><i>必填</i></span>
+        <input id="in-code" class="txt join-code" inputmode="numeric" maxlength="6" placeholder="000000" />
+      </label>
+      <label class="join-field" for="in-pass">
+        <span class="join-cap"><b>房间密码</b><i class="optional">选填</i></span>
+        <input id="in-pass" class="txt join-pass" inputmode="numeric" maxlength="8" placeholder="没密码就留空" autocomplete="off" />
+      </label>
+    </div>
+    <button class="btn mouse wide" id="btn-join">加入房间</button>
+    <div class="join-foot">同一账号只能在一个房间；加入后先进入大厅。开局后再进来会自动成为观战者，不参与游戏。</div>
+  </div>
+
+  <details class="guidebox quick-guide" open>
+    <summary>⚡ 快速掌握游戏 · 目标 / 流程 / 阵容 / 道具 <span class="g-tag">1 分钟看懂</span></summary>
+    <div class="g-body">
+      <div class="g-item rule concise-rule">
+        <div class="g-h">⚡ 快速掌握游戏</div>
+        <div class="g-p"><b>目标：</b>猫在结束前抓完全部鼠；鼠要偷满油量，并且终场至少 1 只鼠活着。油不够，鼠活着也算猫赢。</div>
+        <div class="g-p"><b>流程：</b>准备阶段猫不动、鼠不能偷油；倒计时结束猫出发。鼠被抓即观战；鼠王阵亡会让全鼠失去额外生命，并在 5 分钟内偷油 -30%，但不会提前进终局。</div>
+        <div class="g-p"><b>猫：</b>分身猫放分身追鼠；梦魇猫前期一次、中后期一次，只压暗圈外地图像素；破坏猫破坏黄油；陷阱猫放 10 米自动触发的夹；激光猫蓄力后划 600 米光束。</div>
+        <div class="g-p"><b>鼠：</b>小白鼠吃奶酪跳跃；胆小鼠靠隐身圈；工程鼠偷油快、搬空得盾；拳击鼠跑满 1.5 公里打停猫；玩具鼠放自选位置假鼠；鼠王 3 条命、庇护队友。</div>
+        <div class="g-p"><b>选角：</b>猫房、鼠房都有 🎲 随机角色；满员时先点随机释放自己的角色，再和队友互换。开局前没选角色，默认随机分配。</div>
+        <div class="g-p"><b>评分：</b>基础 20 不参与权重；其余表现分按角色权重放大，权重越高同表现越容易拿高分。梦魇猫/工程鼠最高 ×1.50，胆小鼠/分身猫最低 ×1.00。</div>
+        <div class="g-p"><b>道具：</b>隐身斗篷（猫鼠通用）、额外生命（仅鼠，捡到立即生效）、狩猎本能（仅猫）；地图最多同时 3 个、彼此至少 200 米，刷新距离管理员可调，走近 25 米自动捡。</div>
+        <div class="g-p"><b>关键：</b>黄油 25 米内自动偷，多人同块会加速；偷满进狂暴终局，猫更快但鼠还有机会翻盘。</div>
+        <div class="g-meta">抓完即胜 · 油量达标且至少 1 鼠存活 · 鼠王阵亡不提前终局 · 全鼠偷油 -30% 5 分钟</div>
+      </div>
+    </div>
+  </details>
+
+  <details class="guidebox rules-guide">
+    <summary>📜 详细介绍 · 完整规则 / 角色图鉴 / 道具 / 胜负 <span class="g-tag">点击展开</span></summary>
+    <div class="g-body">
+      <div class="g-item rule">
+        <div class="g-h">详细介绍 · 🎯 一局怎么打</div>
+        <div class="g-p">开局先进入准备逃跑阶段（默认 5 分钟），倒计时结束猫才出发；准备阶段不能偷黄油。猫的目标是在本局结束前抓完所有鼠；鼠的目标是偷满房主设置的油量，并在终场时至少还有 1 只鼠存活。终场油量不达标，即使有鼠活着也判猫队胜利。鼠被抓后进入观战，不能复活；鼠王阵亡会让其他鼠失去额外生命，并让所有鼠偷油速度降低 30%、持续 5 分钟，但不会提前把对局推入终局。</div>
+        <div class="g-meta">准备阶段不能偷油 · 猫抓完鼠即胜 · 鼠要油量达标 + 至少 1 只存活 · 鼠王阵亡：全鼠偷油 -30% / 5 分钟</div>
+      </div>
+      <div class="g-item rule">
+        <div class="g-h">🎭 选角：猫的房间 / 鼠的房间 / 🎲 随机</div>
+        <div class="g-p">大厅里分成猫的房间和鼠的房间，两边都可以看、都可以选。房主先设好猫、鼠人数；玩家进对应阵营的房间点角色卡，选完自动换成该角色头像、进入猫房或鼠房。每个房间顶部都有「🎲 随机角色」：选中后先不占具体角色名额，开局才在本阵营里随机分配。它的主要用途是“中转互换”：五个猫角色都满时，两名玩家先点随机释放自己的角色，再分别改选对方释放出来的角色，最后各自选回想要的角色。房主还能在成员列表里直接把人分成猫或鼠，被分到哪边就自动进入哪边的房间。猫房每种猫只有 1 个名额，所以猫最多 5 只、且不能重复；鼠房按配额：鼠王 1、拳击鼠 2、工程鼠 3、胆小鼠 4，玩具鼠和小白鼠不限。开局时仍未选角色的人默认随机：猫在未占用的猫角色里随机，鼠在可用的鼠角色里随机；随机猫如果无猫位可补则转为随机鼠。</div>
+        <div class="g-meta">猫不可重复 · 猫最多 5 · 鼠王1/拳击鼠2/工程3/胆小鼠4 · 随机卡可中转互换 · 未选默认随机</div>
+      </div>
+
+      <div class="g-item rule role-guide">
+        <div class="g-h">🎭 角色图鉴 · 猫与鼠</div>
+        <div class="rg-group cat">
+          <div class="rg-title">🐱 猫 · 5 种（每种 1 只）</div>
+          <div class="rg-grid">
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/clone.webp" alt="分身猫" loading="lazy"></div><div class="rg-tx"><div class="rg-n">分身猫</div><div class="rg-d">放同名假猫追最近的鼠，抢奶酪；同一只鼠被命中 3 次扣 1 条命。</div><div class="rg-meta">前期 60s / 后期 50s 冷却</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/nightmare.webp" alt="梦魇猫" loading="lazy"></div><div class="rg-tx"><div class="rg-n">梦魇猫</div><div class="rg-d">前期一次、中后期一次：只把圈外的地图压暗，圈内头像正常显示；每个人都能看见自己头像，也能看见自己视野圈里的猫鼠。开技能时自己的抓捕半径额外 +15 米，自己的视野为 150 米，除梦魇外的其他人视野为 100 米。</div><div class="rg-meta">40 秒 · 自己 150 米视野 · 抓捕 +15 米 · 双阶段各一次</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/mao.webp" alt="破坏猫" loading="lazy"></div><div class="rg-tx"><div class="rg-n">破坏猫</div><div class="rg-d">在黄油 60 米内持续破坏 30 秒；中途离开立即作废。完成后该块黄油保留原图标并标白色「破」字，只获得 1 个狩猎本能道具，拾取后直接出现在下方道具行，点一下使用。破坏完成后技能冷却 2 分钟。</div><div class="rg-meta">偷油降至 50% · 鼠修 25 秒 · 狩猎本能进背包</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/trap.webp" alt="陷阱猫" loading="lazy"></div><div class="rg-tx"><div class="rg-n">陷阱猫</div><div class="rg-d">脚下放夹，冷却 10 秒；老鼠进入 10 米自动触发并被锁定 360 秒。老鼠只有走到 20 米内才看得见鼠夹；陷阱猫走到自己任意鼠夹 25 米内可回收。</div><div class="rg-meta">锁定 360 秒 · 20 米可见 · 25 米回收</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/laser.webp" alt="激光猫" loading="lazy"></div><div class="rg-tx"><div class="rg-n">激光猫</div><div class="rg-d">跑满 1.5 公里蓄力。点技能出现摇杆，地图画中心线与两条宽度边界线；瞄准时激光跟着猫走，发射后轨迹固定在发射位置。光束默认长 600 米，瞄准视野默认 16。</div><div class="rg-meta">前 1/3 扣命 · 后 2/3 两次标记扣命 · 宽 20/40 米 · 预警 6/5 秒</div></div></div>
+          </div>
+        </div>
+        <div class="rg-group mouse">
+          <div class="rg-title">🐭 鼠 · 6 种</div>
+          <div class="rg-grid">
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/white.webp" alt="小白鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">小白鼠</div><div class="rg-d">吃自己的常驻奶酪，攒满 6/5 块发动逃生本能：前期 6 秒 5 跳，后期 9 秒 6 跳。</div><div class="rg-meta">落地避开猫 22 米</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/shy.webp" alt="胆小鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">胆小鼠</div><div class="rg-d">自己始终能看见自己头像。以头像为中心显示隐身圈，猫进圈才看得见你；圈内有猫时头像旁出现红色箭头并显示猫的数量。</div><div class="rg-meta">默认前期 160 米 / 后期 140 米 · 无主动技能</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/engineer.webp" alt="工程鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">工程鼠</div><div class="rg-d">偷油速度翻倍；搬空一块充一次无敌盾，只有 1 条命、不刷额外生命；护盾期间每次被抓只扣 5 秒，时间没走完始终无敌。</div><div class="rg-meta">盾 30/40 秒 · 激光/分身只减半</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/southern.webp" alt="拳击鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">拳击鼠</div><div class="rg-d">累计移动 1.5 公里获得鼠鼠拳击：100 米内猫禁攻 30 秒，但仍能放技能。</div><div class="rg-meta">一拳救队友 · 只禁攻击，技能仍可放</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/toy.webp" alt="玩具鼠" loading="lazy"></div><div class="rg-tx"><div class="rg-n">玩具鼠</div><div class="rg-d">在地图上自己点具体位置放一只 240 秒（4 分钟）假鼠，最多离自己 400 米；放完立刻进入 60 秒冷却，技能按钮显示剩余冷却秒数。</div><div class="rg-meta">假鼠 4 分钟 · 放置冷却 60 秒 · 按钮倒计时</div></div></div>
+            <div class="rg-card"><div class="rg-av"><img src="/assets/roles/king.webp" alt="鼠王" loading="lazy"></div><div class="rg-tx"><div class="rg-n">鼠王</div><div class="rg-d">唯一角色，3 条命，头像带金色光环；60 米内除工程鼠外每只鼠获得一次致命伤害豁免：普通抓捕、激光扣命、第 3 次分身命中都可以挡下，触发后失去这次庇护。掉命不复活、不无敌，直接扣下一条命；只剩 1 命时，圈内除工程鼠外有第二条命的鼠会献命挡下抓捕。鼠王阵亡后所有鼠失去额外生命，并且全鼠偷油速度 -30%、持续 5 分钟。</div><div class="rg-meta">庇护 60 米 · 羁绊献命 60 米 · 阵亡后偷油 -30% / 5 分钟</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="g-item prop">
+        <div class="g-h">🎁 道具规则 · 三种</div>
+        <div class="g-p"><b>隐身斗篷：</b>猫鼠都能用；前期 8 秒、后期 10 秒。鼠每局默认最多 2 次、可同时在口袋放 2 个；猫每局默认最多 3 次。各自用完后不再刷新，隐身每 90 秒刷新/重刷一次。使用后头像在地图上消失，只留状态倒计时。</div>
+        <div class="g-p"><b>额外生命：</b>只有鼠能用；捡到立即加 1 条命，不进口袋，不需要再点使用；前期、后期各最多 1 次，最多 2 条命，狂暴终局失效。</div>
+        <div class="g-p"><b>狩猎本能：</b>只有猫能用；前期 15 秒、后期 20 秒，期间抓捕半径翻倍，适合封路口和冲鼠群。</div>
+        <div class="g-meta">每人独立刷新 · 地图最多同时 3 个 · 任意两个至少相距 200 米 · 刷新距离管理员可调 · 走近 25 米自动拾取</div>
+      </div>
+
+      <div class="g-item oil">
+        <div class="g-h">🧈 黄油 / 狂暴终局</div>
+        <div class="g-p">黄油默认按人数自动 6–12 块，房主可设 1–24 块、单块偷油时间和鼠胜油量。靠近 25 米才显示偷油按钮，点一次开始自动偷油；走出范围按钮收起、进度暂停，回来继续。多人同块有协同加速但边际递减，封顶 2.6 倍。被破坏猫破坏的黄油保留原图标并标白色「破」字，所有人都看得见；鼠需靠近 25 米内合计修满 25 秒才能恢复，中途走开修复进度会保存，回来接着修。鼠王阵亡后的 5 分钟内，所有鼠偷油速度再降 30%，该减速与“破黄油”减半叠乘。</div>
+        <div class="g-p">偷满鼠胜油量会提前进入狂暴终局：基础 5 分钟 + 触发时剩余分钟 ÷ 4，最多 10 分钟；猫抓捕半径 +10 米、抓捕无冷却，额外生命失效。终场鼠队仍要同时满足油量达标和至少 1 只存活。</div>
+        <div class="g-meta">6–12 块自动 · 20 米显示偷油 · 协同封顶 2.6 倍 · 终局 5–10 分钟</div>
+      </div>
+    </div>
+  </details>
+
+  <div class="card foot-card">
+    <div class="label">安全与使用提醒</div>
+    <div class="foot-line" id="https-hint"></div>
+    <div class="foot-line"><b>账号说明：</b>账号由本机自动生成并保存在服务器，换房间也不会变成别人。猫和鼠互相都能看到位置，地图上会刷新稀有道具。</div>
+    <div class="foot-title">安全警示</div>
+    <div class="foot-line">本活动是同学自发组织的校园娱乐，请量力而行。奔跑时注意车辆、台阶、水域和施工区域，禁止在马路、湖边、天台、工地等危险区域追逐；夜间请结伴同行，身体不适立即停止并联系身边同学或管理员。</div>
+    <div class="foot-title">免责声明</div>
+    <div class="foot-line">参与者应遵守校规和法律法规，对自己的行为及随身财物负责。因个人违规、危险动作、酒后或身体不适参与、擅自脱离活动范围造成的意外，组织者与开发维护者不承担超出法律规定之外的责任。紧急医疗请拨 120；遇到治安问题请直接拨打 110。</div>
+    <div class="foot-title">禁止行为</div>
+    <div class="foot-line">禁止虚拟定位、多开代打、外挂、破解、篡改数据、攻击服务器或接口；禁止恶意骚扰、尾随、堵人和人身攻击；禁止利用本程序及 AI 辅助功能进行任何破坏、攻击或违法用途。发现异常请截图并联系管理员。</div>
+  </div>
+</section>
+
+<!-- ============ 大厅 ============ -->
+<section id="scr-lobby" class="scr hidden">
+  <div class="topbar">
+    <div class="t" id="lobby-role">大厅</div>
+    <div class="row" style="flex:0 0 auto;gap:8px">
+      <button class="iconbtn" id="btn-rename-lobby" title="改名字">✏️</button>
+      <button class="iconbtn" id="btn-host-lobby" title="房主控制台 · 准备阶段可移出/设嘉宾" style="display:none">⚙️</button>
+      <button class="iconbtn admin-mail-btn" id="btn-admin-mail-lobby" title="管理员消息箱" style="display:none">📬<span class="admin-mail-badge"></span></button>
+      <button class="iconbtn" id="btn-copy" title="复制">📋</button>
+      <button class="iconbtn" id="btn-leave" title="退出">✕</button>
+    </div>
+  </div>
+
+  <div class="codebox">
+    <div style="flex:1;min-width:0">
+      <div class="code" id="room-code">------</div>
+      <div class="sub">房间号 · 让队友输入这 6 位数字</div>
+      <div class="sub" id="room-url" style="word-break:break-all;margin-top:6px"></div>
+    </div>
+    <div class="qr" id="qr"></div>
+  </div>
+
+  <div class="statgrid">
+    <div class="stat"><div class="n" id="st-total">0</div><div class="k">总人数</div></div>
+    <div class="stat cat"><div class="n" id="st-cat">0</div><div class="k">猫</div></div>
+    <div class="stat mouse"><div class="n" id="st-mouse">0</div><div class="k">鼠</div></div>
+    <div class="stat"><div class="n" id="st-pot" style="color:var(--gold)">0</div><div class="k">奖池 ¥</div></div>
+  </div>
+
+  <details class="guidebox lobby-guide">
+    <summary>📜 开局前讲解 · 选角 / 猫鼠角色 / 胜负 <span class="g-tag">点击展开</span></summary>
+    <div class="g-body">
+      <div class="g-item rule"><div class="g-h">🎭 先选角色，再开局</div><div class="g-p">大厅分「猫的房间」和「鼠的房间」，房主和所有人都能随时切过去看。房主先设好猫、鼠人数，成员点角色卡选角；房主也可以在成员旁点「猫 / 鼠」直接分配，分完自动进对应房间。猫每种只能 1 只；鼠按鼠王 1、拳击鼠 2、工程鼠 3、胆小鼠 4 的配额，玩具鼠和小白鼠不限。两个房间顶部都有「🎲 随机角色」：选中后先不占具体角色名额，开局才在本阵营随机；五个猫角色都满时，两人可以先点随机释放角色，再互换。没选角色的人开局默认随机，不再固定补小白鼠。</div></div>
+      <div class="g-item cat"><div class="g-h">🐱 猫的五个角色</div><div class="g-p">分身猫：放分身抢奶酪、三次命中扣命，还能破坏鼠的技能贮备。梦魇猫：前期一次、中后期一次，40 秒圈外变成纯黑遮罩，圈内头像正常显示，每个人都能看见自己头像和视野圈里的猫鼠；开技能时自己视野 150 米、除梦魇外其他人视野 100 米、抓捕半径 +15 米。破坏猫：在黄油 60 米内持续破坏 30 秒，按钮按 1 秒 1 秒倒计时，不会 4 秒跳一次；破坏后黄油保留原图标并标白色「破」字，鼠偷油减半、合计修满 25 秒才能恢复（走开进度保留），破坏完成后技能冷却 2 分钟。陷阱猫：冷却 10 秒，老鼠进 10 米自动触发并被锁定；老鼠走到 20 米内才看得见鼠夹，陷阱猫走到自己任意鼠夹 25 米内可回收。激光猫：跑满 1.5 公里，地图上画中心线和两条宽度边界线，瞄准跟随激光猫，发射后轨迹固定在发射位置；光束默认 600 米、宽 20/40 米，前 1/3 扣命不标记，后 2/3 第一次标记、第二次扣命；预警前期 6 秒、中后期 5 秒。</div></div>
+      <div class="g-item mouse"><div class="g-h">🐭 鼠的六个角色</div><div class="g-p">小白鼠：吃奶酪解锁逃生本能，8 秒乱跳。胆小鼠：自己始终能看见自己头像，前期 160 / 后期 140 米隐身圈，猫进圈才看得见；圈内有猫时头像旁出现红色箭头和猫数量。工程鼠：偷油速度翻倍，搬空得无敌盾，只有 1 条命、不刷额外生命、不会触发鼠夹。拳击鼠：跑 1.5 公里获得一次拳击，100 米内猫禁攻 30 秒，只禁攻击、仍能放技能；猫的抓捕按钮会显示“被打中了，不能攻击”。玩具鼠：放一只 4 分钟假老鼠，放完进入 60 秒冷却，技能按钮显示剩余冷却秒数；猫和分身抓到都会识破并让假老鼠消失。鼠王：唯一、3 条命、60 米庇护圈内除工程鼠外每鼠一次致命伤害豁免（普通抓捕、激光扣命、第 3 次分身命中均可挡下，触发后失去庇护）；掉命不复活不无敌、直接扣下一条命；只剩 1 命时圈内有第二条命的鼠献命挡抓捕；鼠王阵亡后所有鼠失去额外生命，全鼠偷油 -30% 持续 5 分钟。</div></div>
+      <div class="g-item oil"><div class="g-h">🧈 胜负与终局</div><div class="g-p">猫抓完所有鼠即胜。鼠要偷满房主设置的油量，并且终场至少 1 只鼠存活；油量不达标，鼠活到最后也判猫胜。偷满油量会提前进入狂暴终局（5 分钟 + 剩余分钟÷4，最多 10 分钟）；猫狂暴抓捕半径 +10 米、抓捕无冷却，额外生命失效。</div></div>
+      <div class="g-item prop"><div class="g-h">🎁 道具速览</div><div class="g-p">每人独立刷新，同种道具最多同时 2 个、不同种可叠加，任意两个至少相距 200 米，25 米自动拾取，捡到后直接出现在下方道具行；刷新距离管理员可调。所有道具、奶酪和黄油只生成在浅蓝色道路、广场和步道，绝不生成在蓝色水面或绿色山体上。隐身斗篷：8/10 秒；鼠默认 2 次、可同时持有 2 个，猫默认 3 次、也可同时持有 2 个，各自用完后不再刷新，每 90 秒刷新/重刷一次。额外生命：仅鼠，捡到立即加命、不进口袋，最多 2 条，狂暴后失效。狩猎本能：仅猫，15/20 秒，抓捕半径翻倍，可同时持有 2 个，拾取后直接出现在下方道具行。</div></div>
+    </div>
+  </details>
+
+  <div class="card role-picker" id="role-picker">
+    <div class="sec-h"><span class="num">02</span>选角色 · 猫的房间 / 鼠的房间<span class="sec-tag" id="role-pick-tag">未选择</span></div>
+    <div class="hint" id="role-quota-hint">猫：每种猫只能 1 只（最多 5 只）。鼠：鼠王 1 / 拳击鼠 2 / 工程鼠 3 / 胆小鼠 4，玩具鼠与小白鼠不限。</div>
+    <div class="role-tabs" id="role-tabs">
+      <button class="segbtn on" data-faction="cat">🐱 猫的房间</button>
+      <button class="segbtn" data-faction="mouse">🐭 鼠的房间</button>
+    </div>
+    <div class="role-grid" id="role-grid"></div>
+    <div class="hint" id="role-pick-hint">选完角色会自动换成对应头像；拿不定主意就点 🎲 随机，没选角色开局也会默认随机。</div>
+  </div>
+
+  <div class="card hidden" id="admin-bot-card">
+    <div class="label">管理员测试人机</div>
+    <div class="hint">登录管理员后，可在大厅按角色添加人机，用来测试选角名额、随机中转和满员互换。人机计入猫/鼠人数和具体角色名额。</div>
+    <div class="admin-bot-row">
+      <select class="txt" id="admin-bot-role" aria-label="选择人机角色"></select>
+      <button class="btn primary" id="admin-bot-add" type="button">＋ 添加人机</button>
+    </div>
+    <div class="mini" id="admin-bot-hint">先让房主分配猫队/鼠队，再添加人机。</div>
+  </div>
+
+  <div class="card" id="host-card">
+    <div class="label">房主 / 管理员设置</div>
+    <div class="step hidden" id="host-spectate-row">
+      <div><div class="k">房主身份（开局前可改）</div><div class="d">不想参战就选“观战”：不占猫鼠人数、不参与抓捕和分钱；准备阶段可随时切回参战。</div></div>
+      <div class="seg" id="lobby-host-role-seg">
+        <button class="segbtn on" data-hostrole="pending">⚔️ 参战</button>
+        <button class="segbtn" data-hostrole="spectator">👀 观战</button>
+      </div>
+    </div>
+    <div class="step">
+      <div><div class="k">猫的数量</div><div class="d">默认 0 = 全部是鼠（仅大厅预览）；至少设置 1 只猫、留 1 只鼠才能开局，也可点成员旁的「猫」单独指定</div></div>
+      <div class="counter"><button data-set="cats" data-d="-1">−</button><input class="numinput" id="v-cats" type="number" inputmode="numeric" min="0" max="49" step="1" value="0"><button data-set="cats" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">鼠的数量</div><div class="d">1–49 只，可直接填写；猫 + 鼠不超过 50 人</div></div>
+      <div class="counter"><button data-set="mice" data-d="-1">−</button><input class="numinput" id="v-mice" type="number" inputmode="numeric" min="1" max="49" step="1" value="32"><button data-set="mice" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">初始奖金</div><div class="d">默认 3 元起，可直接填金额</div></div>
+      <div class="counter"><button data-set="prize" data-d="-1">−</button><input class="numinput" id="v-prize" type="number" inputmode="numeric" min="3" max="5000" step="1" value="3"><button data-set="prize" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">房间密码</div><div class="d">4–8 位数字；留空 = 不设密码。设置后新玩家必须输入密码，已在房间的人不受影响</div></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="v-roompass" class="numinput" type="number" inputmode="numeric" min="0" max="99999999" step="1" placeholder="留空取消" style="width:104px;text-align:center" autocomplete="off">
+        <button class="btn ghost" id="btn-roompass" style="padding:7px 10px;font-size:12px;white-space:nowrap">保存</button>
+      </div>
+    </div>
+    <div class="step">
+      <div><div class="k">游戏时长</div><div class="d">可直接填 5–240 分钟</div></div>
+      <div class="counter"><button data-set="dur" data-d="-5">−</button><input class="numinput" id="v-dur" type="number" inputmode="numeric" min="5" max="240" step="1" value="60"><button data-set="dur" data-d="5">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">老鼠先躲</div><div class="d">0–15 分钟，可直接填写；鼠先分散，猫能看到但不能抓</div></div>
+      <div class="counter"><button data-set="hide" data-d="-1">−</button><input class="numinput" id="v-hide" type="number" inputmode="numeric" min="0" max="15" step="1" value="5"><button data-set="hide" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">鼠隐身次数</div><div class="d">默认 2 次，可设 1–9 次；每局开始重置，管理员局中也能改；鼠可同时持有 2 个隐身</div></div>
+      <div class="counter"><button data-set="mcloakuses" data-d="-1">−</button><input class="numinput" id="v-mcloakuses" type="number" inputmode="numeric" min="1" max="9" step="1" value="2"><button data-set="mcloakuses" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">猫隐身次数</div><div class="d">默认 3 次，可设 1–9 次；猫达到上限后地图不再刷新隐身</div></div>
+      <div class="counter"><button data-set="ccloakuses" data-d="-1">−</button><input class="numinput" id="v-ccloakuses" type="number" inputmode="numeric" min="1" max="9" step="1" value="3"><button data-set="ccloakuses" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">鼠隐身时长</div><div class="d">0 = 自动（前期 8 秒 / 中后期 10 秒）；也可设 1–30 秒</div></div>
+      <div class="counter"><button data-set="mcloaksec" data-d="-1">−</button><input class="numinput" id="v-mcloaksec" type="number" inputmode="numeric" min="0" max="30" step="1" value="0"><button data-set="mcloaksec" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">活动范围</div><div class="d" id="boundary-summary">还没设置 · 房主可在地图上逐点圈定，或一键以自己为中心生成</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn ghost" id="btn-area-auto" style="padding:7px 10px;font-size:12px;white-space:nowrap">📍 以我为中心</button>
+        <button class="btn ghost" id="btn-boundary-edit" style="padding:7px 10px;font-size:12px;white-space:nowrap">✏️ 圈定边界</button>
+      </div>
+    </div>
+    <div class="step">
+      <div><div class="k">黄油数量</div><div class="d">0 = 按人数自动 6–12 个（4猫26鼠约10个）；也可直接设 1–24 个；改数量后请检查鼠胜油量</div></div>
+      <div class="counter"><button data-set="oilcount" data-d="-1">−</button><input class="numinput" id="v-oilcount" type="number" inputmode="numeric" min="0" max="24" step="1" value="0"><button data-set="oilcount" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">单块偷黄油时间</div><div class="d">0 = 自动（4猫26鼠、60分钟约4000秒/块，90分钟约6000秒/块）；设置后单鼠点一次自动持续偷到搬空一块，再点一次停止；多鼠同块所有参与者都有协同增益、边际递减，最多封顶 2.6 倍</div></div>
+      <div class="counter"><button data-set="oiltime" data-d="-10">−</button><input class="numinput" id="v-oiltime" type="number" inputmode="numeric" min="0" max="12000" step="10" value="0"><button data-set="oiltime" data-d="10">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">鼠胜油量 / 终局条件</div><div class="d" id="oil-goal-summary">偷满多少块黄油，鼠队才有资格获胜；同时会提前触发狂暴终局。0 = 自动（12块默认偷10块，其他数量按60%）</div></div>
+      <div class="counter"><button data-set="oilgoal" data-d="-1">−</button><input class="numinput" id="v-oilgoal" type="number" inputmode="numeric" min="0" max="24" step="1" value="0"><button data-set="oilgoal" data-d="1">+</button></div>
+    </div>
+    <div class="step">
+      <div><div class="k">黄油位置</div><div class="d" id="oilpos-summary">0 个 = 开局自动铺点；房主可在地图上点选具体位置</div></div>
+      <button class="btn ghost" id="btn-oil-edit" style="padding:7px 10px;font-size:12px;white-space:nowrap">🧈 选位置</button>
+    </div>
+    <div class="step">
+      <div><div class="k">抓捕半径</div><div class="d">默认 20 米，可直接填写 5–60 米；使用狩猎本能后翻倍</div></div>
+      <div class="counter"><button data-set="catch" data-d="-1">−</button><input class="numinput" id="v-catch" type="number" inputmode="numeric" min="5" max="60" step="1" value="20"><button data-set="catch" data-d="1">+</button></div>
+    </div>
+    <div class="hint" style="margin-top:2px">⏳ 自动关房：等待中的房间 30 分钟未开局、测试房 10 分钟未开局、房主离线 20 分钟会自动关闭（关页面/断网 20 分钟同样生效）；房主点“退出”会立即关房。</div>
+  </div>
+
+  <div class="lobby-actions" id="lobby-actions">
+    <button class="btn primary" id="btn-start">开始游戏</button>
+  </div>
+
+  <div class="sub-title">房间成员 <span id="online-note" class="mini"></span></div>
+  <div class="list" id="player-list"></div>
+  <div class="spacer"></div>
+</section>
+
+<!-- ============ 游戏中 ============ -->
+<section id="scr-game" class="scr hidden">
+  <div id="map"></div>
+
+  <div class="hud-top">
+    <div class="hud-board" aria-label="本局信息">
+      <div class="hud-clock">
+        <div class="clock-k">游戏时间</div>
+        <div class="timer" id="timer">--:--</div>
+      </div>
+      <div class="hud-counts">
+        <div class="hud-count cat"><span class="k">猫人数</span><b id="hud-cat">0</b></div>
+        <div class="hud-count mouse"><span class="k">鼠人数</span><b id="hud-mouse">0</b></div>
+      </div>
+      <div class="hud-stage" id="hud-rhythm" data-stage="early" aria-label="游戏阶段">
+        <div class="hs-kicker">游戏阶段</div>
+        <div class="hs-main"><span id="hud-rhythm-main">前期</span><span class="hr-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="hs-sub" id="hud-rhythm-sub">距中后期 0 分</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="iconbtn" id="btn-game-guide" title="规则讲解">📜</button>
+      <button class="iconbtn" id="btn-rank" title="榜单">🏆</button>
+      <button class="iconbtn" id="btn-view" title="切换视角（管理员测试）" style="display:none">👁️</button>
+      <button class="iconbtn admin-mail-btn" id="btn-admin-mail-game" title="管理员消息箱" style="display:none">📬<span class="admin-mail-badge"></span></button>
+      <button class="iconbtn" id="btn-admin-game" title="管理员局中调控" style="display:none">🎛️</button>
+      <button class="iconbtn" id="btn-host" title="房主控制台">⚙️</button>
+    </div>
+  </div>
+
+  <div class="top-broadcast hidden" id="top-broadcast"></div>
+  <div class="banner hidden" id="banner"></div>
+  <div class="oob" id="oob">⚠️ 你已离开活动范围，请回到范围内</div>
+  <button class="iconbtn" id="btn-locate" style="position:absolute;left:14px;bottom:calc(206px + var(--safe-b));z-index:12" title="回到我的位置">🎯</button>
+  <div class="test-joystick hidden" id="test-joystick">
+    <div class="joy-title">猫 · 左摇杆</div>
+    <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
+    <div class="joy-tip">拖动控制猫</div>
+  </div>
+  <div class="test-joystick right hidden" id="test-joystick2">
+    <div class="joy-title">鼠 · 右摇杆</div>
+    <div class="joy-base" id="joy-base2"><div class="joy-knob" id="joy-knob2"></div></div>
+    <div class="joy-tip">拖动控制鼠</div>
+  </div>
+  <div class="test-role-bar hidden" id="test-role-bar">
+    <span>猫</span><select id="tr-cat"></select>
+    <span>鼠</span><select id="tr-mouse"></select>
+  </div>
+  <div class="view-sheet hidden" id="view-sheet">
+    <div class="vs-cap">切换视角 <small>看谁的真实界面</small></div>
+    <div class="vs-row">
+      <button class="btn ghost" data-view="cat">🐱 猫视角</button>
+      <button class="btn ghost" data-view="mouse">🐭 鼠视角</button>
+      <button class="btn ghost" data-view="both" id="vs-both">🎛️ 双人台</button>
+    </div>
+  </div>
+
+  <div class="revive-card hidden" id="revive-card">
+    <div class="rv-t">💖 额外生命已触发 · 隐身撤离</div>
+    <div class="rv-s" id="rv-sub">隐身 20 秒后原地复活 · 复活后无敌 8 秒</div>
+    <button class="btn primary wide" id="rv-do" style="display:none">等隐身结束自动复活</button>
+  </div>
+
+  <div class="spect-card hidden" id="spect-card">
+    <div class="sp-head">
+      <div class="sp-t" id="spect-title">☠️ 你已被抓 · 进入观战</div>
+      <button class="sp-close" id="spect-close" type="button" aria-label="关闭观战提示" title="关闭观战提示">✕</button>
+    </div>
+    <div class="sp-body" id="spect-body">
+      <div class="sp-s" id="spect-sub"></div>
+      <button class="btn ghost wide" id="spect-rank">查看战报与抓捕名单</button>
+    </div>
+  </div>
+
+  <div class="nightmare-count hidden" id="nightmare-count">
+    <span class="nc-moon">🌑</span>
+    <div class="nc-copy"><b>梦魇笼罩全场</b><small>持续 <span id="nc-total">20</span> 秒 · 技能结束倒计时</small></div>
+    <strong class="nc-left" id="nightmare-left">00:20</strong>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="oil-action hidden" id="oil-action">
+      <div class="oil-top"><span id="oil-label">靠近黄油</span><span id="oil-pct">0%</span></div>
+      <div class="oil-bar"><div class="oil-bar-fill" id="oil-bar-fill"></div></div>
+      <button class="btn primary oil-btn" id="btn-oil-hold">点击偷黄油</button>
+      <button class="btn ghost oil-btn hidden" id="btn-oil-repair">修黄油</button>
+    </div>
+    <div class="fx" id="fx-row"></div>
+    <div class="actionrow" id="action-row"></div>
+    <div class="fine" id="fine-print">—</div>
+  </div>
+  <button class="trap-pick-fab hidden" id="trap-pick-fab" type="button">♻️ 回收鼠夹</button>
+</section>
+
+<!-- ============ 管理员圈定校园边界 ============ -->
+<div class="boundary-editor hidden" id="boundary-editor">
+  <div class="be-head">
+    <div class="be-title">📍 圈定活动范围</div>
+    <div class="be-tip" id="be-tip">拖动地图，把屏幕中心的十字准星对准校园边界；也可以直接点地图上的拐角。绕校园一圈至少 3 个点，建议 8–16 个点，点“保存边界”。</div>
+  </div>
+  <div class="be-cross" id="be-cross">＋</div>
+  <div class="be-panel">
+    <div class="be-count" id="be-count">已选 0 个点</div>
+    <div class="be-btns">
+      <button class="btn ghost" id="be-add">➕ 加准星点</button>
+      <button class="btn ghost" id="be-undo">↩ 撤销</button>
+      <button class="btn ghost" id="be-clear">清空</button>
+      <button class="btn primary" id="be-save">✅ 保存边界</button>
+      <button class="btn ghost" id="be-cancel">取消</button>
+    </div>
+    <div class="be-note">保存后会立即用于：油点/道具投放、出界提示、终局判定。只允许在开局前修改。</div>
+  </div>
+</div>
+
+<!-- ============ 房主选择黄油位置 ============ -->
+<div class="boundary-editor hidden" id="oil-picker">
+  <div class="be-head">
+    <div class="be-title">🧈 选择黄油位置</div>
+    <div class="be-tip" id="op-tip">拖动地图，把屏幕中心的十字准星对准步道、广场或路边，点“加准星点”；也可以直接点地图。最多 24 个，开局优先使用这些位置，数量不足会自动补点。</div>
+  </div>
+  <div class="be-cross" id="op-cross">＋</div>
+  <div class="be-panel">
+    <div class="be-count" id="op-count">已选 0 个位置</div>
+    <div class="be-btns">
+      <button class="btn ghost" id="op-add">➕ 加准星点</button>
+      <button class="btn ghost" id="op-undo">↩ 撤销</button>
+      <button class="btn ghost" id="op-clear">清空</button>
+      <button class="btn primary" id="op-save">✅ 保存位置</button>
+      <button class="btn ghost" id="op-cancel">取消</button>
+    </div>
+    <div class="be-note">只允许在开局前设置；房主点哪就放哪，不校验位置和间距；保存后开局优先使用，数量不足时再自动补点。</div>
+  </div>
+</div>
+
+<!-- ============ 结算 ============ -->
+<div class="end-wrap hidden" id="scr-end"></div>
+
+<!-- ============ 通用层 ============ -->
+<div class="mask hidden" id="mask"></div>
+<div class="sheet hidden" id="sheet"></div>
+<div class="modal hidden" id="ask-modal"></div>
+<div id="toast"></div>
+
+
+<script defer src="/assets/app.js?v=20261204v50a"></script>
+</body>
+</html>
+
+
+
+
+
+
+
