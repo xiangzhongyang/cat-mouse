@@ -273,25 +273,25 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 <table>
 <tr>
 <th width="62">图标</th>
-<th width="100">道具</th>
-<th width="86">谁会刷</th>
+<th width="108">道具</th>
+<th width="96">谁会刷</th>
 <th align="left">效果</th>
 </tr>
 <tr>
 <td align="center"><img src="public/assets/item-cloak.webp" width="40" alt="隐身斗篷"></td>
-<td>隐身斗篷 🕶️</td>
+<td>隐身斗篷</td>
 <td>猫鼠通用</td>
 <td>短时间隐身，对方看不见</td>
 </tr>
 <tr>
 <td align="center"><img src="public/assets/item-life.webp" width="40" alt="额外生命"></td>
-<td>额外生命 💖</td>
+<td>额外生命</td>
 <td>仅鼠</td>
-<td>多 1 条命，**狂暴终局失效**</td>
+<td>多 1 条命，<strong>狂暴终局失效</strong></td>
 </tr>
 <tr>
 <td align="center"><img src="public/assets/item-hunt.webp" width="40" alt="狩猎本能"></td>
-<td>狩猎本能 🏹</td>
+<td>狩猎本能</td>
 <td>仅猫</td>
 <td>一段时间内抓捕半径翻倍；破坏猫完成破坏额外获得一个</td>
 </tr>
