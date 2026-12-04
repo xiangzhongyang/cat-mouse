@@ -112,7 +112,7 @@
 <tr>
 <td align="center"><img src="docs/avatars/white.png" width="64" alt="小白鼠"></td>
 <td><strong>小白鼠</strong></td>
-<td>吃自己的奶酪，解锁 8 秒乱跳逃生，落点自动避开猫</td>
+<td>吃自己的奶酪，解锁 6 秒乱跳逃生（中后期 9 秒），落点自动避开猫</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/avatars/shy.png" width="64" alt="胆小鼠"></td>
@@ -208,6 +208,37 @@ $env:ADMIN_USER='host'; $env:ADMIN_PASS='你自己的强密码'; node server.js 
 
 ---
 
+## 项目结构
+
+```
+cat-mouse/
+├── server.js        后端全部逻辑：HTTPS/HTTP、SSE 实时推送、房间状态机、抓捕与偷油判定、结算分成
+├── abilities.js     11 个角色的技能判定（服务端权威，前端只负责表现）
+├── roles.js         角色文案、人数配额、评分权重，以及管理员可热调的数值表 TUNE_SPEC
+├── xlsx.js          零依赖 XLSX 生成器，只服务战绩导出
+├── public/          前端：index.html + assets/app.js + assets/app.css；Leaflet 与 qrcode 已内置，不连 CDN
+├── docs/            游戏规则.md（完整数值）+ 角色头像 + 实机截图
+└── data/            运行时数据（活动范围、账号、战绩），默认不入库，见 data/README.md
+```
+
+没有构建步骤：改完 `public/` 里的文件，刷新页面就是新版本。提交前跑一遍语法自检：
+
+```bash
+npm run check   # node --check 四个 js 入口，不装任何依赖
+```
+
+## 接口一览
+
+| 路径 | 用途 |
+| --- | --- |
+| `/api/stream?room=房间号&id=玩家ID` | SSE 实时推送：位置、阶段、通知、结算 |
+| `/api/health` | 健康检查：活跃房数、在线人数、运行时长，反代和监控都看它 |
+| `/api/info` | 本机局域网地址、端口、`PUBLIC_URL`，首页二维码按它生成 |
+| `/api/export/xlsx?code=房间号&adminToken=…` | 单房战绩导出，仅管理员 |
+| `/api/admin/export-all?adminToken=…` | 全站房间汇总导出，仅管理员 |
+
+---
+
 ## 场地怎么定
 
 **仓库里没有任何默认场地**，范围完全由房主现场画。
@@ -300,6 +331,18 @@ location /api/stream {
 ```
 
 `data/` 里是运行时数据（账号、激活码、活动范围、战绩），备份它就等于备份了整个站点状态。别在代码或仓库里写死服务器 IP、域名、密码和证书私钥。
+
+---
+
+## 战绩导出
+
+一局打完，成绩单直接导成 Excel，不用手抄：
+
+- **单房两张表**：一张按「个人总分 ÷ 全场总分」列分成系数、实发奖金、嘉宾与 0 元标记；一张列名单与个人数据（抓捕、偷油、吃奶酪、出局时间）。
+- **全站多张表**：在跑的房间 + 历史快照一起导出，分房间汇总、玩家明细、评分明细三张。
+- 表是 `xlsx.js` 在内存里现拼的——没有 Excel 库、没有临时文件、没有第三方上传。
+
+房间已经关了也能导，只要还在历史快照里。
 
 ---
 
