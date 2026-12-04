@@ -27,9 +27,17 @@ const PORT = Number(process.env.PORT) || (PUBLIC_MODE ? 3000 : USE_TLS ? 3443 : 
 const ROOM_TTL = 8 * 60 * 60 * 1000;
 const MAX_PLAYERS = 50;
 
-/* ---------------- 管理员 / 游戏激活码 ---------------- */
+/* ---------------- 管理员 / 游戏激活码 ----------------
+   仓库里不写任何账号密码：用环境变量指定，没指定就每次启动随机生成一个并打印到控制台。
+   例：ADMIN_USER=host ADMIN_PASS='your-strong-pass' node server.js */
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASS || '1234567810';
+const ADMIN_PASS = process.env.ADMIN_PASS || crypto.randomBytes(9).toString('base64url');
+if (!process.env.ADMIN_PASS) {
+  console.log('==============================================');
+  console.log('[管理员] 未设置 ADMIN_PASS，本次启动的随机密码：' + ADMIN_PASS);
+  console.log('[管理员] 账号：' + ADMIN_USER + '；重启会变成新密码，想固定请设置环境变量 ADMIN_PASS');
+  console.log('==============================================');
+}
 const ADMIN_TTL_MS = 12 * 3600 * 1000;
 const adminSessions = new Map();   // token -> { at, ip }
 const loginFails = new Map();      // ip -> { n, until }
@@ -541,7 +549,7 @@ function createTestRoom(hostName, emoji, uid, role, lat, lng, acc, catsWant, mic
   return { room, id, cats: catsTotal, mice: miceTotal, fallback, center, role: wantRole };
 }
 
-/* 2.0 总测试：管理员同时操控一只猫和一只鼠，双摇杆、可随时换角色、无导航 */
+/* 总测试：管理员同时操控一只猫和一只鼠，双摇杆、可随时换角色、无导航 */
 function createDualTestRoom(hostName, emoji, uid, lat, lng, acc, catRc, mouseRc, catsWant, miceWant, catRcs, mouseRcs) {
   const { room, id } = createRoom(hostName, emoji, uid, 'spectator');
   const host = room.players.get(id);
@@ -640,7 +648,7 @@ function createDualTestRoom(hostName, emoji, uid, lat, lng, acc, catRc, mouseRc,
 }
 
 /* 清掉一间房里残留的测试局痕迹（testMode / 双角色操控 / 测试定向角色 / 陪练人机）。
-   同一个房间码从「总测试」重开回大厅、或直接开正式局时，必须调用，
+   同一个房间码从「总测试」重开回大厅时必须调用，
    否则房主的界面会继续按测试台渲染（出现猫、鼠两块操作面板），
    陪练人机也会被算进正式局人数。 */
 function clearTestRoomState(room) {
@@ -656,7 +664,7 @@ function clearTestRoomState(room) {
   if (!room.players) return;
   for (const [id, p] of [...room.players.entries()]) {
     // 陪练人机（testBot）和双摇杆测试里被直接操控的猫/鼠（testCtl）都不是真实玩家，
-    // 回大厅或正式开局时必须移除，否则会被算成参战人数、还会顶着「分身猫1」这种名字进局。
+    // 回大厅时必须移除，否则会被算成参战人数、还会顶着「分身猫1」这种名字进局。
     const testActor = !!(p.testBot || (p.testCtl && id !== room.hostId));
     if (testActor) { room.players.delete(id); continue; }
     p.testCtl = '';
@@ -1190,7 +1198,7 @@ const OIL_FINAL_BONUS_DIV = 4;            // 偷黄油提前触发时，按“�
 const OIL_FINAL_MAX_MS = 10 * 60 * 1000;  // 狂暴总时长封顶 10 分钟
 const OIL_RAGE_CATCH_BONUS = 10;          // 狂暴：抓捕半径 +10 米
 
-/* 2.0 角色系统实例（依赖注入，函数声明会提升，可安全引用） */
+/* 角色系统实例（依赖注入，函数声明会提升，可安全引用） */
 const AB = createAbilities({
   haversine, now, pushSystem, setBroadcast, broadcast, doCapture,
   startFinalPhase, itemStageFor, oilCoopSpeed, randAround, OIL_PICK_R,
@@ -1223,7 +1231,7 @@ function trapMaxFor(room) {
   return Math.max(1, Math.min(cap, Math.round(mice * 0.75)));
 }
 
-/* ---------- 2.0 选角：猫的房间 / 鼠的房间 ---------- */
+/* ---------- 选角：猫的房间 / 鼠的房间 ---------- */
 function roleCount(room, code) {
   let n = 0;
   room.players.forEach((x) => { if (!x.spectator && roleCode(x) === code && x.role !== 'pending') n++; });
@@ -4246,7 +4254,7 @@ function exportRoomXlsx(req, res, url) {
     const fname = `猫鼠游戏-${code}-历史.xlsx`;
     res.writeHead(200, {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="catmouse-${code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+      'Content-Disposition': `attachment; filename="cat-mouse-${code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
       'Content-Length': buf.length, 'Cache-Control': 'no-store'
     });
     return res.end(buf);
@@ -4468,7 +4476,7 @@ function exportRoomXlsx(req, res, url) {
   const fname = `${reportName}.xlsx`;
   res.writeHead(200, {
     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'Content-Disposition': `attachment; filename="catmouse-${room.code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+    'Content-Disposition': `attachment; filename="cat-mouse-${room.code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
     'Content-Length': buf.length,
     'Cache-Control': 'no-store'
   });
@@ -4524,7 +4532,7 @@ function exportAdminRoomsXlsx(req, res, url) {
   const stamp = `${n.getFullYear()}${String(n.getMonth() + 1).padStart(2, '0')}${String(n.getDate()).padStart(2, '0')}-${String(n.getHours()).padStart(2, '0')}${String(n.getMinutes()).padStart(2, '0')}`;
   res.writeHead(200, {
     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'Content-Disposition': `attachment; filename="catmouse-rooms-${stamp}.xlsx"; filename*=UTF-8''${encodeURIComponent('猫鼠游戏-房间数据-' + stamp + '.xlsx')}`,
+    'Content-Disposition': `attachment; filename="cat-mouse-rooms-${stamp}.xlsx"; filename*=UTF-8''${encodeURIComponent('猫鼠游戏-房间数据-' + stamp + '.xlsx')}`,
     'Content-Length': buf.length, 'Cache-Control': 'no-store'
   });
   res.end(buf);
