@@ -5514,9 +5514,22 @@ async function api(req, res, pathname) {
     case '/api/start': {
       if (!needRoom()) return;
       if (b.id !== room.hostId) return json(res, 403, { ok: false, err: '只有房主能开始游戏' });
-      // 正式开局前先清掉上一轮测试残留（含陪练人机），否则人数统计和房主界面都会带着测试台
-      if (room.testMode || room.testDual || [...room.players.values()].some((p) => p.testBot || p.testCtl)) {
-        clearTestRoomState(room);
+      // 开局前只清「双摇杆测试台」的残留标记，绝不能删人机：
+      // 人机是房主/管理员特意加来参战的，删掉后只剩房主一个人，会永远开不了局。
+      // 需要移除的只有双摇杆测试里那两个被操控的假角色（有 testCtl、又不是房主本人也不是人机）。
+      if (room.testDual || room.testCatId || room.testMouseId
+          || [...room.players.values()].some((p) => p.testCtl)) {
+        room.testDual = false;
+        room.testCatId = '';
+        room.testMouseId = '';
+        for (const [pid, pl] of [...room.players.entries()]) {
+          const wasTestCtl = !!pl.testCtl;
+          pl.testCtl = '';
+          if (pl.testBot) continue;                 // 人机留着打这一局
+          if (pid === room.hostId) continue;        // 房主自己的 testCtl 只是单人测试标记
+          if (wasTestCtl) room.players.delete(pid); // 双摇杆的假分身不是参战者，真人一律保留
+        }
+        room._rowCache = null;
       }
       const activePlayers = [...room.players.values()].filter((p) => !p.spectator);
       if (activePlayers.length < 2) return json(res, 400, { ok: false, err: '至少 2 名参战玩家才能开始（观战者不占人数）' });
