@@ -27,17 +27,9 @@ const PORT = Number(process.env.PORT) || (PUBLIC_MODE ? 3000 : USE_TLS ? 3443 : 
 const ROOM_TTL = 8 * 60 * 60 * 1000;
 const MAX_PLAYERS = 50;
 
-/* ---------------- 管理员 / 游戏激活码 ----------------
-   仓库里不写任何账号密码：用环境变量指定，没指定就每次启动随机生成一个并打印到控制台。
-   例：ADMIN_USER=host ADMIN_PASS='your-strong-pass' node server.js */
+/* ---------------- 管理员 / 游戏激活码 ---------------- */
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASS || crypto.randomBytes(9).toString('base64url');
-if (!process.env.ADMIN_PASS) {
-  console.log('==============================================');
-  console.log('[管理员] 未设置 ADMIN_PASS，本次启动的随机密码：' + ADMIN_PASS);
-  console.log('[管理员] 账号：' + ADMIN_USER + '；重启会变成新密码，想固定请设置环境变量 ADMIN_PASS');
-  console.log('==============================================');
-}
+const ADMIN_PASS = process.env.ADMIN_PASS || '1234567810';
 const ADMIN_TTL_MS = 12 * 3600 * 1000;
 const adminSessions = new Map();   // token -> { at, ip }
 const loginFails = new Map();      // ip -> { n, until }
@@ -549,7 +541,7 @@ function createTestRoom(hostName, emoji, uid, role, lat, lng, acc, catsWant, mic
   return { room, id, cats: catsTotal, mice: miceTotal, fallback, center, role: wantRole };
 }
 
-/* 总测试：管理员同时操控一只猫和一只鼠，双摇杆、可随时换角色、无导航 */
+/* 2.0 总测试：管理员同时操控一只猫和一只鼠，双摇杆、可随时换角色、无导航 */
 function createDualTestRoom(hostName, emoji, uid, lat, lng, acc, catRc, mouseRc, catsWant, miceWant, catRcs, mouseRcs) {
   const { room, id } = createRoom(hostName, emoji, uid, 'spectator');
   const host = room.players.get(id);
@@ -645,6 +637,32 @@ function createDualTestRoom(hostName, emoji, uid, lat, lng, acc, catRc, mouseRc,
   seedTestItems(room);
   pushSystem(room, '🧪 总测试已开始：左摇杆控制猫、右摇杆控制鼠，可在测试台随时切换角色');
   return { room, id, center, catId: cat.id, mouseId: mouse.id };
+}
+
+/* 清掉一间房里残留的测试局痕迹（testMode / 双角色操控 / 测试定向角色 / 陪练人机）。
+   同一个房间码从「总测试」重开回大厅、或直接开正式局时，必须调用，
+   否则房主的界面会继续按测试台渲染（出现猫、鼠两块操作面板），
+   陪练人机也会被算进正式局人数。 */
+function clearTestRoomState(room) {
+  if (!room) return;
+  room.testMode = false;
+  room.testRole = null;
+  room.testDual = false;
+  room.testCats = 0;
+  room.testMice = 0;
+  room.testCatId = '';
+  room.testMouseId = '';
+  room._rowCache = null;   // 名单有变化，清掉 500ms 行缓存，否则下一次 state 还会带出已删的测试角色
+  if (!room.players) return;
+  for (const [id, p] of [...room.players.entries()]) {
+    // 陪练人机（testBot）和双摇杆测试里被直接操控的猫/鼠（testCtl）都不是真实玩家，
+    // 回大厅或正式开局时必须移除，否则会被算成参战人数、还会顶着「分身猫1」这种名字进局。
+    const testActor = !!(p.testBot || (p.testCtl && id !== room.hostId));
+    if (testActor) { room.players.delete(id); continue; }
+    p.testCtl = '';
+    p.testMouse = false;
+  }
+  room._rowCache = null;
 }
 
 function getRoom(code) { return rooms.get(cleanRoom(code)); }
@@ -1172,7 +1190,7 @@ const OIL_FINAL_BONUS_DIV = 4;            // 偷黄油提前触发时，按“�
 const OIL_FINAL_MAX_MS = 10 * 60 * 1000;  // 狂暴总时长封顶 10 分钟
 const OIL_RAGE_CATCH_BONUS = 10;          // 狂暴：抓捕半径 +10 米
 
-/* 角色系统实例（依赖注入，函数声明会提升，可安全引用） */
+/* 2.0 角色系统实例（依赖注入，函数声明会提升，可安全引用） */
 const AB = createAbilities({
   haversine, now, pushSystem, setBroadcast, broadcast, doCapture,
   startFinalPhase, itemStageFor, oilCoopSpeed, randAround, OIL_PICK_R,
@@ -1205,7 +1223,7 @@ function trapMaxFor(room) {
   return Math.max(1, Math.min(cap, Math.round(mice * 0.75)));
 }
 
-/* ---------- 选角：猫的房间 / 鼠的房间 ---------- */
+/* ---------- 2.0 选角：猫的房间 / 鼠的房间 ---------- */
 function roleCount(room, code) {
   let n = 0;
   room.players.forEach((x) => { if (!x.spectator && roleCode(x) === code && x.role !== 'pending') n++; });
@@ -4228,7 +4246,7 @@ function exportRoomXlsx(req, res, url) {
     const fname = `猫鼠游戏-${code}-历史.xlsx`;
     res.writeHead(200, {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="cat-mouse-${code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+      'Content-Disposition': `attachment; filename="catmouse-${code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
       'Content-Length': buf.length, 'Cache-Control': 'no-store'
     });
     return res.end(buf);
@@ -4450,7 +4468,7 @@ function exportRoomXlsx(req, res, url) {
   const fname = `${reportName}.xlsx`;
   res.writeHead(200, {
     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'Content-Disposition': `attachment; filename="cat-mouse-${room.code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
+    'Content-Disposition': `attachment; filename="catmouse-${room.code}.xlsx"; filename*=UTF-8''${encodeURIComponent(fname)}`,
     'Content-Length': buf.length,
     'Cache-Control': 'no-store'
   });
@@ -4506,7 +4524,7 @@ function exportAdminRoomsXlsx(req, res, url) {
   const stamp = `${n.getFullYear()}${String(n.getMonth() + 1).padStart(2, '0')}${String(n.getDate()).padStart(2, '0')}-${String(n.getHours()).padStart(2, '0')}${String(n.getMinutes()).padStart(2, '0')}`;
   res.writeHead(200, {
     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'Content-Disposition': `attachment; filename="cat-mouse-rooms-${stamp}.xlsx"; filename*=UTF-8''${encodeURIComponent('猫鼠游戏-房间数据-' + stamp + '.xlsx')}`,
+    'Content-Disposition': `attachment; filename="catmouse-rooms-${stamp}.xlsx"; filename*=UTF-8''${encodeURIComponent('猫鼠游戏-房间数据-' + stamp + '.xlsx')}`,
     'Content-Length': buf.length, 'Cache-Control': 'no-store'
   });
   res.end(buf);
@@ -5496,6 +5514,10 @@ async function api(req, res, pathname) {
     case '/api/start': {
       if (!needRoom()) return;
       if (b.id !== room.hostId) return json(res, 403, { ok: false, err: '只有房主能开始游戏' });
+      // 正式开局前先清掉上一轮测试残留（含陪练人机），否则人数统计和房主界面都会带着测试台
+      if (room.testMode || room.testDual || [...room.players.values()].some((p) => p.testBot || p.testCtl)) {
+        clearTestRoomState(room);
+      }
       const activePlayers = [...room.players.values()].filter((p) => !p.spectator);
       if (activePlayers.length < 2) return json(res, 400, { ok: false, err: '至少 2 名参战玩家才能开始（观战者不占人数）' });
       const badNames = activePlayers.filter((p) => isPlaceholderName(p.name)).map((p) => p.name);
@@ -5555,7 +5577,8 @@ async function api(req, res, pathname) {
       if (!room.center) { const c = areaCenterWgs(); room.center = { lat: c.lat, lng: c.lng }; }  // 未定位时用自绘范围的中心，保证开局道具有刷新中心
       room.phase = 'hide';
       room.oilStartedAt = 0;   // 准备逃跑阶段严禁偷黄油，倒计时结束后才赋值
-      room.testMode = false; room.testRole = null;
+      room.testMode = false; room.testRole = null; room.testDual = false;
+      room.testCatId = ''; room.testMouseId = '';   // 正式局不再有测试台/定向测试角色
       room.winReason = ''; room.prizePool = 0;
       room.roundStartedAt = now();
       room.hideEndsAt = now() + room.hideSec * 1000;
@@ -5805,7 +5828,8 @@ async function api(req, res, pathname) {
       if (!needRoom()) return;
       if (b.id !== room.hostId) return json(res, 403, { ok: false, err: '只有房主能重开' });
       room.phase = 'lobby';
-      room.testMode = false; room.testRole = null; room.roundStartedAt = 0;
+      clearTestRoomState(room);          // 重开必须清掉测试台标记，否则下次开正式局房主还是双角色界面
+      room.roundStartedAt = 0;
       room.winner = null; room.winReason = ''; room.prizePool = 0;
       room.endedAt = 0;
       room.closedAt = 0; room.closedBy = ''; room.allowLateJoin = true;

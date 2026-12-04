@@ -900,6 +900,9 @@ function applyUiOpacity() {
 }
 function applyState(st) {
   S.room = st.room;
+  /* 测试台只在真正的测试局里存在：房间不是 testMode 时，强制关掉 testDual，
+     避免同一个房间码从「总测试」重开成正式局后，房主还看到猫/鼠两块操作面板。 */
+  if (S.room) S.room.testDual = !!(S.room.testMode && S.room.testDual);
   applyUiOpacity();
   // traps / lasers 在 state 顶层下发，不能挂在 room 上找
   S.traps = st.traps || [];
