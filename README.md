@@ -195,32 +195,107 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
 
 ### 🐱 猫（5 种）
 
-| 头像 | 角色 | 一句话 |
-| :-: | --- | --- |
-| <img src="docs/avatars/clone.png" width="64" alt="分身猫"> | **分身猫** | 放一只假猫自动追最近的鼠，同一只鼠累计命中 3 次扣 1 条命，还能抢奶酪、破坏鼠的技能贮备 |
-| <img src="docs/avatars/nightmare.png" width="64" alt="梦魇猫"> | **梦魇猫** | 把视野圈外的地图压暗，圈内一切正常；自己视野 150 m、其他人 100 m |
-| <img src="docs/avatars/mao.png" width="64" alt="破坏猫"> | **破坏猫** | 站在黄油旁边把油点砸了，被破坏的油偷油减半，鼠要停下来修 |
-| <img src="docs/avatars/trap.png" width="64" alt="陷阱猫"> | **陷阱猫** | 地上撒鼠夹，10 米内自动触发锁死；被标记的鼠抓捕半径扩大到 50 米 |
-| <img src="docs/avatars/laser.png" width="64" alt="激光猫"> | **激光猫** | 跑满 1.5 km 蓄力，拖摇杆划一条 600 米光束，前段命中直接扣命 |
+<table>
+<tr>
+<th width="88">头像</th>
+<th width="104">角色</th>
+<th align="left">一句话</th>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/clone.png" width="64" alt="分身猫"></td>
+<td><strong>分身猫</strong></td>
+<td>放一只假猫自动追最近的鼠，同一只鼠累计命中 3 次扣 1 条命，还能抢奶酪、破坏鼠的技能贮备</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/nightmare.png" width="64" alt="梦魇猫"></td>
+<td><strong>梦魇猫</strong></td>
+<td>把视野圈外的地图压暗，圈内一切正常；自己视野 150 m、其他人 100 m</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/mao.png" width="64" alt="破坏猫"></td>
+<td><strong>破坏猫</strong></td>
+<td>站在黄油旁边把油点砸了，被破坏的油偷油减半，鼠要停下来修</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/trap.png" width="64" alt="陷阱猫"></td>
+<td><strong>陷阱猫</strong></td>
+<td>地上撒鼠夹，10 米内自动触发锁死；被标记的鼠抓捕半径扩大到 50 米</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/laser.png" width="64" alt="激光猫"></td>
+<td><strong>激光猫</strong></td>
+<td>跑满 1.5 km 蓄力，拖摇杆划一条 600 米光束，前段命中直接扣命</td>
+</tr>
+</table>
 
 ### 🐭 鼠（6 种）
 
-| 头像 | 角色 | 一句话 |
-| :-: | --- | --- |
-| <img src="docs/avatars/white.png" width="64" alt="小白鼠"> | **小白鼠** | 吃自己的奶酪，解锁 8 秒乱跳逃生，落点自动避开猫 |
-| <img src="docs/avatars/shy.png" width="64" alt="胆小鼠"> | **胆小鼠** | 以自己为圆心的隐身圈，猫进圈才看得见你 |
-| <img src="docs/avatars/engineer.png" width="64" alt="工程鼠"> | **工程鼠** | 偷油翻倍、全队加成，搬空一块就开无敌盾（免疫激光，但只有 1 条命） |
-| <img src="docs/avatars/southern.png" width="64" alt="拳击鼠"> | **拳击鼠** | 跑满 1.5 km，一拳让 100 米内的猫 30 秒不能攻击 |
-| <img src="docs/avatars/toy.png" width="64" alt="玩具鼠"> | **玩具鼠** | 放一只 4 分钟的假老鼠骗猫，只有鼠方能看到「假」字角标 |
-| <img src="docs/avatars/king.png" width="64" alt="鼠王"> | **鼠王** | 三条命，庇护 60 米内队友；阵亡后全鼠失去额外生命、偷油减速 30%（持续 5 分钟） |
+<table>
+<tr>
+<th width="88">头像</th>
+<th width="104">角色</th>
+<th align="left">一句话</th>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/white.png" width="64" alt="小白鼠"></td>
+<td><strong>小白鼠</strong></td>
+<td>吃自己的奶酪，解锁 8 秒乱跳逃生，落点自动避开猫</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/shy.png" width="64" alt="胆小鼠"></td>
+<td><strong>胆小鼠</strong></td>
+<td>以自己为圆心的隐身圈，猫进圈才看得见你</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/engineer.png" width="64" alt="工程鼠"></td>
+<td><strong>工程鼠</strong></td>
+<td>偷油翻倍、全队加成，搬空一块就开无敌盾（免疫激光，但只有 1 条命）</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/southern.png" width="64" alt="拳击鼠"></td>
+<td><strong>拳击鼠</strong></td>
+<td>跑满 1.5 km，一拳让 100 米内的猫 30 秒不能攻击</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/toy.png" width="64" alt="玩具鼠"></td>
+<td><strong>玩具鼠</strong></td>
+<td>放一只 4 分钟的假老鼠骗猫，只有鼠方能看到「假」字角标</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/avatars/king.png" width="64" alt="鼠王"></td>
+<td><strong>鼠王</strong></td>
+<td>三条命，庇护 60 米内队友；阵亡后全鼠失去额外生命、偷油减速 30%（持续 5 分钟）</td>
+</tr>
+</table>
 
 ### 🎁 开局道具
 
-| 图标 | 道具 | 谁会刷 | 效果 |
-| :-: | --- | --- | --- |
-| <img src="public/assets/item-cloak.webp" width="40" alt="隐身斗篷"> | 隐身斗篷 🕶️ | 猫鼠通用 | 短时间隐身，对方看不见 |
-| <img src="public/assets/item-life.webp" width="40" alt="额外生命"> | 额外生命 💖 | 仅鼠 | 多 1 条命，**狂暴终局失效** |
-| <img src="public/assets/item-hunt.webp" width="40" alt="狩猎本能"> | 狩猎本能 🏹 | 仅猫 | 一段时间内抓捕半径翻倍；破坏猫完成破坏额外获得一个 |
+<table>
+<tr>
+<th width="62">图标</th>
+<th width="100">道具</th>
+<th width="86">谁会刷</th>
+<th align="left">效果</th>
+</tr>
+<tr>
+<td align="center"><img src="public/assets/item-cloak.webp" width="40" alt="隐身斗篷"></td>
+<td>隐身斗篷 🕶️</td>
+<td>猫鼠通用</td>
+<td>短时间隐身，对方看不见</td>
+</tr>
+<tr>
+<td align="center"><img src="public/assets/item-life.webp" width="40" alt="额外生命"></td>
+<td>额外生命 💖</td>
+<td>仅鼠</td>
+<td>多 1 条命，**狂暴终局失效**</td>
+</tr>
+<tr>
+<td align="center"><img src="public/assets/item-hunt.webp" width="40" alt="狩猎本能"></td>
+<td>狩猎本能 🏹</td>
+<td>仅猫</td>
+<td>一段时间内抓捕半径翻倍；破坏猫完成破坏额外获得一个</td>
+</tr>
+</table>
 
 地图上同种道具最多同时 2 个、不同种可叠加，任意两个至少相距 200 米，走近 25 米自动拾取。
 
